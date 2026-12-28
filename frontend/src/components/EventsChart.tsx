@@ -63,12 +63,14 @@ export default function EventsChart({
       useUTC: true,
       animationDuration: 300,
       aria: { enabled: true },
+      textStyle: { fontFamily: getComputedStyle(document.body).fontFamily || "sans-serif" },
       grid: { left: 56, right: 16, top: 28, bottom: 44 },
       tooltip: {
         trigger: "axis",
         axisPointer: { type: "shadow" },
         backgroundColor: panel,
         borderColor: line,
+        borderRadius: 2,
         textStyle: { color: ink, fontSize: 12 },
         formatter: (params: { value: [number, number] }[]) => {
           const [at, count] = params[0].value;
@@ -102,7 +104,7 @@ export default function EventsChart({
         name: `Events per ${bucketLabel(series.bucketSeconds)}`,
         nameTextStyle: { color: muted, fontSize: 11, align: "left" },
         axisLabel: { color: faint, fontSize: 11 },
-        splitLine: { lineStyle: { color: line, type: "dashed" } },
+        splitLine: { lineStyle: { color: line } },
       },
       series: [
         {
@@ -110,7 +112,7 @@ export default function EventsChart({
           name: "Events",
           barWidth: "70%",
           data: series.bars.map((bar) => [bar.start + size / 2, bar.count]),
-          itemStyle: { color: withAlpha(faint.startsWith("#") ? faint : "#7d8899", 0.75), borderRadius: [2, 2, 0, 0] },
+          itemStyle: { color: withAlpha(faint.startsWith("#") ? faint : "#83877a", 0.7) },
           emphasis: { itemStyle: { color: token("--accent") } },
           markArea: {
             silent: false,
@@ -122,7 +124,7 @@ export default function EventsChart({
                 {
                   name: band.headline,
                   xAxis: band.start,
-                  itemStyle: { color: withAlpha(color, 0.18), borderColor: color, borderWidth: 1 },
+                  itemStyle: { color: withAlpha(color, 0.22), borderColor: color, borderWidth: 1 },
                 },
                 { xAxis: band.end },
               ];

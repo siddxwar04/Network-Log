@@ -37,8 +37,8 @@ function Fact({ label, children }: { label: string; children: ReactNode }) {
 function Answer({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="min-w-0">
-      <dt className="text-xs font-semibold tracking-wide text-muted uppercase">{label}</dt>
-      <dd className="mt-1.5 text-sm text-ink">{children}</dd>
+      <dt className="eyebrow">{label}</dt>
+      <dd className="mt-2 text-sm text-ink">{children}</dd>
     </div>
   );
 }
@@ -49,8 +49,8 @@ function FirstStep({ explanation, failed }: { explanation?: Explanation; failed:
   if (!explanation) {
     return (
       <span aria-hidden="true" className="block space-y-2 pt-1">
-        <span className="block h-3.5 w-full animate-pulse rounded bg-ink/10" />
-        <span className="block h-3.5 w-2/3 animate-pulse rounded bg-ink/10" />
+        <span className="block h-3.5 w-full animate-pulse rounded-xs bg-ink/10" />
+        <span className="block h-3.5 w-2/3 animate-pulse rounded-xs bg-ink/10" />
       </span>
     );
   }
@@ -60,7 +60,7 @@ function FirstStep({ explanation, failed }: { explanation?: Explanation; failed:
   }
   return (
     <>
-      <span className="block text-base leading-snug font-medium">{steps[0].text}</span>
+      <span className="block text-lg leading-snug font-medium">{steps[0].text}</span>
       {steps[0].review_before_running && (
         <span className="mt-1.5 inline-flex items-center gap-1 text-xs font-medium text-warn">
           <ShieldAlert aria-hidden="true" className="size-3.5" />
@@ -69,7 +69,7 @@ function FirstStep({ explanation, failed }: { explanation?: Explanation; failed:
       )}
       <a
         href="#what-to-do"
-        className="mt-1.5 flex w-fit items-center gap-1 text-xs font-medium text-accent hover:underline"
+        className="link mt-2 flex w-fit items-center gap-1 text-xs font-medium"
       >
         <ArrowDown aria-hidden="true" className="size-3.5" />
         {steps.length > 1 ? `All ${steps.length} steps, and how to check` : "How to check it"}
@@ -84,14 +84,14 @@ function AudienceToggle({ mode, onChange }: { mode: Audience; onChange: (mode: A
     { value: "senior", label: "Senior" },
   ];
   return (
-    <div role="group" aria-label="Written for" className="inline-flex rounded-md border border-line p-0.5">
+    <div role="group" aria-label="Written for" className="inline-flex rounded-sm border border-line-strong">
       {options.map((option) => (
         <button
           key={option.value}
           type="button"
           aria-pressed={mode === option.value}
           onClick={() => onChange(option.value)}
-          className={`rounded px-2.5 py-1 text-xs font-medium transition ${
+          className={`px-2.5 py-1 text-xs font-medium transition-colors ${
             mode === option.value ? "bg-accent text-accent-ink" : "text-muted hover:text-ink"
           }`}
         >
@@ -249,7 +249,7 @@ export default function IncidentPage() {
               {upload.error ? `There is no upload ${id}.` : `${name} has no incident with the id `}
               {!upload.error && <span className="font-mono">{incidentId}</span>}
             </p>
-            <Link to={upload.error ? "/" : `/uploads/${id}/incidents`} className="text-accent hover:underline">
+            <Link to={upload.error ? "/" : `/uploads/${id}/incidents`} className="link">
               {upload.error ? "Back to the uploads" : "See the incidents it does have"}
             </Link>
           </div>
@@ -296,7 +296,7 @@ export default function IncidentPage() {
     });
 
   return (
-    <div className={replay === null ? "settle" : "settle pb-36"}>
+    <div className={replay === null ? "settle" : "settle pb-40"}>
       <PageHeader
         crumbs={crumbs}
         title={facts.headline}
@@ -311,20 +311,21 @@ export default function IncidentPage() {
 
       <section
         aria-label="At a glance"
-        className={`mb-4 overflow-hidden rounded-lg border border-l-4 shadow-panel ${SEVERITY[facts.severity].wash} ${SEVERITY[facts.severity].edge}`}
+        className={`mb-8 border-t-[3px] ${SEVERITY[facts.severity].rule}`}
       >
-        <dl className="grid gap-x-8 gap-y-5 p-5 lg:grid-cols-3">
+        {/* Three answers side by side, a hairline between them on a wide screen. */}
+        <dl className="grid gap-y-6 py-5 lg:grid-cols-[minmax(0,0.8fr)_minmax(0,1.1fr)_minmax(0,1.1fr)] lg:[&>div]:px-7 lg:[&>div+div]:border-l lg:[&>div+div]:border-line lg:[&>div:first-child]:pl-0 lg:[&>div:last-child]:pr-0">
           <Answer label="How bad">
             <SeverityBadge level={facts.severity} />
             <span className="mt-1.5 block text-muted">{facts.severity_reason}</span>
           </Answer>
           <Answer label={root?.kind === "config_change" ? "Suspect" : "Likely cause"}>
-            <span className="block text-base leading-snug font-medium">
+            <span className="block text-lg leading-snug font-medium">
               {root?.summary ?? "The logs do not point to one cause."}
             </span>
             <span className="mt-1.5 block">
               {facts.confidence === "low" && (
-                <span className="mr-1.5 inline-flex items-center gap-1 rounded-sm bg-warn/15 px-1.5 py-0.5 align-middle text-2xs font-semibold tracking-wide text-warn uppercase">
+                <span className="mr-1.5 inline-flex items-center gap-1 rounded-xs bg-warn/15 px-1.5 py-0.5 align-middle text-2xs font-semibold tracking-[0.07em] text-warn uppercase [font-stretch:88%]">
                   <HelpCircle aria-hidden="true" className="size-3" />
                   Uncertain
                 </span>
@@ -338,13 +339,13 @@ export default function IncidentPage() {
             <FirstStep explanation={explanation.data} failed={Boolean(explanation.error)} />
           </Answer>
         </dl>
-        <dl className="grid gap-4 border-t border-line bg-panel px-5 py-3 sm:grid-cols-3">
+        <dl className="grid gap-x-10 gap-y-4 border-y border-line py-3.5 sm:grid-cols-3">
           <Fact label="When">
             {utcSpan(facts.start, facts.end)}
             <span className="block text-xs text-muted">lasted {formatDuration(facts.duration_seconds)}</span>
           </Fact>
           <Fact label="Devices">
-            <span className="font-mono">{facts.devices.join(", ")}</span>
+            <span className="font-mono text-[13px]">{facts.devices.join(", ")}</span>
           </Fact>
           <Fact label="Explanation">
             {explanation.data ? (
@@ -358,21 +359,23 @@ export default function IncidentPage() {
         </dl>
       </section>
 
-      <div className="mb-4">
-        <Unknowns items={unknowns} />
-      </div>
+      {unknowns.length > 0 && (
+        <div className="mb-8">
+          <Unknowns items={unknowns} />
+        </div>
+      )}
 
       <Panel
         title="What caused what"
         action={<span className="text-xs text-faint">Click a step to see its log lines.</span>}
-        className="mb-4 min-w-0"
+        className="mb-10 min-w-0"
       >
-        <div id="causal-chain" className="scroll-mt-28">
+        <div id="causal-chain" className="scroll-mt-32">
           <CausalChain incident={facts} selected={step} onSelect={selectStep} />
         </div>
       </Panel>
 
-      <div className="grid items-start gap-4 lg:grid-cols-[minmax(0,1.1fr)_minmax(0,1fr)]">
+      <div className="grid items-start gap-x-10 gap-y-8 lg:grid-cols-[minmax(0,1.05fr)_minmax(0,1fr)]">
         <Panel
           title="Explanation"
           action={
@@ -380,7 +383,7 @@ export default function IncidentPage() {
               <AudienceToggle mode={mode} onChange={(next) => setSearch(next === "senior" ? {} : { mode: next }, { replace: true })} />
               <Button
                 variant="ghost"
-                className="px-2 py-1 text-xs"
+                className="px-1.5 py-1 text-xs"
                 onClick={() => setConfirming(true)}
                 disabled={!llmReady || !explanation.data || regenerate.isPending}
                 title={llmReady ? "Ask the LLM again" : "Demo mode: no LLM is set up, so there is nothing to ask"}
@@ -395,23 +398,23 @@ export default function IncidentPage() {
             <ErrorState error={explanation.error} onRetry={() => explanation.refetch()} />
           ) : !explanation.data ? (
             <div aria-busy="true">
-              <Spinner label={`Writing the ${mode} explanation. The facts and evidence are already shown.`} className="px-4 pt-4" />
+              <Spinner label={`Writing the ${mode} explanation. The facts and evidence are already shown.`} className="pt-1" />
               <SkeletonRows rows={6} />
             </div>
           ) : (
             <>
               {(explanation.data.source === "fallback" || explanation.data.source === "stored") && (
-                <div className="px-4 pt-3">
+                <div className="pb-4">
                   <FallbackNote explanation={explanation.data} />
                 </div>
               )}
               <ExplanationBody explanation={explanation.data} lookup={lookup} onSelect={select} />
-              <div className="flex flex-wrap items-center gap-x-3 gap-y-1.5 border-t border-line px-4 py-3">
+              <div className="flex flex-wrap items-center gap-x-4 gap-y-2 border-t border-line-strong py-4">
                 <Button id="replay-start" variant="primary" onClick={startReplay} disabled={replay !== null || steps.length === 0}>
                   <ListVideo aria-hidden="true" className="size-4" />
                   Replay step by step
                 </Button>
-                <span className="text-xs text-muted">
+                <span className="min-w-0 flex-1 basis-64 text-xs text-muted">
                   In a hurry? Goes through this explanation in {plural(steps.length, "step")}, one at a time, with the log lines behind each.
                 </span>
               </div>
@@ -421,8 +424,9 @@ export default function IncidentPage() {
 
         <Panel
           title="Evidence"
-          className="overflow-hidden lg:sticky lg:top-16"
-          bodyClassName="log-surface max-h-[calc(100vh-8rem)] overflow-y-auto pb-3"
+          boxed
+          className="log-surface overflow-hidden lg:sticky lg:top-16"
+          bodyClassName="max-h-[calc(100vh-8rem)] overflow-y-auto"
         >
           <EvidencePanel uploadId={id} groups={groups} selected={selected} />
         </Panel>
@@ -431,7 +435,7 @@ export default function IncidentPage() {
       <Panel
         title="Timeline"
         action={<span className="text-xs text-faint">Every event of the incident, by device.</span>}
-        className="mt-4 min-w-0"
+        className="mt-10 min-w-0"
       >
         {timeline.error ? (
           <ErrorState error={timeline.error} onRetry={() => timeline.refetch()} />

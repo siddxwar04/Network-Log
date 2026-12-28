@@ -19,10 +19,10 @@ const DROPPED: { key: keyof LiveStatus["counters"]; label: string }[] = [
 
 function Tile({ label, value, note }: { label: string; value: string; note?: string }) {
   return (
-    <div className="rounded-lg border border-line bg-panel p-4 shadow-panel">
+    <div className="border-t border-line-strong pt-2">
       <dt className="eyebrow">{label}</dt>
-      <dd className="mt-1 text-2xl font-semibold text-ink tabular-nums">{value}</dd>
-      {note && <dd className="mt-0.5 text-xs text-muted">{note}</dd>}
+      <dd className="display mt-1 text-3xl leading-none text-ink tabular-nums">{value}</dd>
+      {note && <dd className="mt-1.5 text-xs text-muted">{note}</dd>}
     </div>
   );
 }
@@ -45,12 +45,12 @@ function Off() {
 }
 
 function IncidentList({ uploadId, items, empty }: { uploadId: number; items: LiveIncident[]; empty: string }) {
-  if (!items.length) return <p className="px-4 py-6 text-sm text-muted">{empty}</p>;
+  if (!items.length) return <p className="pb-4 text-sm text-muted">{empty}</p>;
   return (
-    <ul className="grid gap-3 p-4 md:grid-cols-2">
+    <ul className="space-y-4">
       {items.map((incident) => (
         <li key={incident.id}>
-          <p className="mb-1 text-2xs text-faint">
+          <p className="mb-1.5 font-mono text-2xs text-faint">
             {incident.state === "open"
               ? `Open since ${formatLocalTime(incident.opened_at)}, last change ${formatLocalTime(incident.changed_at)}`
               : `Closed ${incident.closed_at ? formatLocalTime(incident.closed_at) : ""}`}
@@ -103,12 +103,12 @@ export default function LivePage() {
         title="Live"
         meta={
           <span className="inline-flex flex-wrap items-center gap-2">
-            <span className="inline-flex items-center gap-1.5 text-ok">
+            <span className="inline-flex items-center gap-1.5 font-medium text-ok">
               <Radio aria-hidden="true" className="size-4 animate-pulse" />
               Listening
             </span>
             {Object.entries(status.listening).map(([protocol, address]) => (
-              <span key={protocol} className="font-mono text-xs">
+              <span key={protocol} className="tag">
                 {protocol.toUpperCase()} {address}
               </span>
             ))}
@@ -116,7 +116,7 @@ export default function LivePage() {
         }
       />
 
-      <dl className="mb-4 grid grid-cols-2 gap-3 lg:grid-cols-4">
+      <dl className="mb-10 grid grid-cols-2 gap-x-6 gap-y-6 lg:grid-cols-4">
         <Tile label="Messages per minute" value={formatNumber(status.per_minute)} />
         <Tile label="Senders" value={formatNumber(status.senders.length)} />
         <Tile label="Open incidents" value={formatNumber(status.open_incidents.length)} />
@@ -128,11 +128,11 @@ export default function LivePage() {
       </dl>
 
       {(discarded.length > 0 || status.warnings.length > 0) && (
-        <Panel title="Not stored" className="mb-4">
-          <ul className="space-y-1 px-4 py-3 text-sm text-ink">
+        <Panel title="Not stored" className="mb-10">
+          <ul className="space-y-1 pb-1 text-sm text-ink">
             {discarded.map(({ key, label }) => (
               <li key={key}>
-                <span className="font-medium tabular-nums">{formatNumber(counters[key])}</span> {label}
+                <span className="font-mono font-medium tabular-nums">{formatNumber(counters[key])}</span> {label}
               </li>
             ))}
             {status.warnings.map((warning) => (
@@ -144,7 +144,7 @@ export default function LivePage() {
         </Panel>
       )}
 
-      <Panel title="Open incidents" className="mb-4">
+      <Panel title="Open incidents" className="mb-10">
         <IncidentList
           uploadId={status.upload_id}
           items={status.open_incidents}
@@ -152,7 +152,7 @@ export default function LivePage() {
         />
       </Panel>
 
-      <div className="grid gap-4 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
+      <div className="grid gap-x-12 gap-y-10 lg:grid-cols-[minmax(0,2fr)_minmax(0,1fr)]">
         <Panel title="Recently closed">
           <IncidentList uploadId={status.upload_id} items={status.closed_incidents} empty="None yet." />
         </Panel>
@@ -161,24 +161,24 @@ export default function LivePage() {
             <table className="w-full text-sm">
               <caption className="sr-only">Devices that sent messages</caption>
               <thead>
-                <tr className="text-left text-2xs text-faint uppercase">
-                  <th className="px-4 py-2 font-medium">Address</th>
-                  <th className="px-4 py-2 text-right font-medium">Messages</th>
-                  <th className="px-4 py-2 text-right font-medium">Not stored</th>
+                <tr className="border-y border-line text-left">
+                  <th className="eyebrow py-2 pr-4">Address</th>
+                  <th className="eyebrow py-2 pr-4 text-right">Messages</th>
+                  <th className="eyebrow py-2 text-right">Not stored</th>
                 </tr>
               </thead>
               <tbody>
                 {status.senders.map((sender) => (
-                  <tr key={sender.address} className="border-t border-line">
-                    <td className="px-4 py-2 font-mono text-xs">{sender.address}</td>
-                    <td className="px-4 py-2 text-right tabular-nums">{formatNumber(sender.messages)}</td>
-                    <td className="px-4 py-2 text-right tabular-nums">{formatNumber(sender.discarded)}</td>
+                  <tr key={sender.address} className="border-b border-line">
+                    <td className="py-2 pr-4 font-mono text-xs">{sender.address}</td>
+                    <td className="py-2 pr-4 text-right font-mono text-xs tabular-nums">{formatNumber(sender.messages)}</td>
+                    <td className="py-2 text-right font-mono text-xs tabular-nums">{formatNumber(sender.discarded)}</td>
                   </tr>
                 ))}
               </tbody>
             </table>
           ) : (
-            <p className="flex items-center gap-2 px-4 py-6 text-sm text-muted">
+            <p className="flex items-center gap-2 pb-4 text-sm text-muted">
               <Activity aria-hidden="true" className="size-4" /> No messages yet.
             </p>
           )}

@@ -6,13 +6,18 @@ import type { KeyboardEvent } from "react";
 import type { IncidentDetail } from "../api/types";
 import { chainLayout, chainSentences, NODE, nodeTitle, offsetLabel, wrap, type ChainNode } from "../lib/chain";
 
+/** A link from a cause to its effect, run like a cable in a wiring diagram: straight out,
+ * one right-angled turn up or down with eased corners, straight in. */
 function edgePath(from: ChainNode, to: ChainNode): string {
   const x1 = from.x + NODE.width;
   const y1 = from.y + NODE.height / 2;
-  const x2 = to.x;
+  const x2 = to.x - 6;
   const y2 = to.y + NODE.height / 2;
-  const bend = (x2 - x1) / 2;
-  return `M${x1} ${y1} C${x1 + bend} ${y1} ${x2 - bend} ${y2} ${x2 - 6} ${y2}`;
+  if (Math.abs(y2 - y1) < 1) return `M${x1} ${y1}H${x2}`;
+  const turn = x1 + (to.x - x1) / 2;
+  const r = Math.min(7, Math.abs(y2 - y1) / 2);
+  const down = y2 > y1 ? 1 : -1;
+  return `M${x1} ${y1}H${turn - r}Q${turn} ${y1} ${turn} ${y1 + r * down}V${y2 - r * down}Q${turn} ${y2} ${turn + r} ${y2}H${x2}`;
 }
 
 function Node({
@@ -33,8 +38,9 @@ function Node({
       onSelect(node);
     }
   };
+  // The step being looked at is drawn in highlighter, like the log lines it rests on.
   const border = selected
-    ? "stroke-accent"
+    ? "stroke-ink dark:stroke-mark"
     : node.suspect
       ? "stroke-warn"
       : node.root
@@ -51,25 +57,31 @@ function Node({
       aria-label={`${kind}: ${node.step.label}${devices ? `, on ${devices}` : ""}${offsetLabel(node) && !node.root ? `, ${offsetLabel(node)}` : ""}. Show its evidence.`}
       onClick={() => onSelect(node)}
       onKeyDown={press}
-      className="cursor-pointer outline-none [&:focus-visible>rect]:stroke-accent [&:focus-visible>rect]:stroke-[3px]"
+      className="cursor-pointer outline-none [&:focus-visible>rect]:stroke-ink [&:focus-visible>rect]:stroke-[3px] dark:[&:focus-visible>rect]:stroke-mark [&:hover>rect]:stroke-faint"
     >
       <title>{node.step.label}</title>
       <rect
         width={NODE.width}
         height={NODE.height}
-        rx={8}
-        className={`${node.suspect ? "fill-panel" : node.root ? "fill-root/15" : "fill-panel"} ${border} transition-colors`}
-        strokeWidth={selected ? 3 : node.root ? 2 : 1}
+        rx={2}
+        className={`${selected ? "fill-mark/30 dark:fill-mark/15" : node.root && !node.suspect ? "fill-root/15" : "fill-panel"} ${border} transition-colors`}
+        strokeWidth={selected ? 2 : node.root ? 1.5 : 1}
         strokeDasharray={node.suspect || node.apart ? "6 4" : undefined}
       />
-      <text x={12} y={20} className={`text-[10px] font-semibold tracking-wide uppercase ${node.suspect ? "fill-warn" : node.root ? "fill-root" : "fill-faint"}`}>
+      {/* The root cause carries the violet dot of the logo. */}
+      {node.root && !node.suspect && <circle cx={16} cy={16.5} r={4} className="fill-root" />}
+      <text
+        x={node.root && !node.suspect ? 26 : 12}
+        y={20}
+        className={`text-[10px] font-semibold tracking-[0.09em] uppercase [font-stretch:88%] ${node.suspect ? "fill-warn" : node.root ? "fill-root" : "fill-faint"}`}
+      >
         {kind}
       </text>
       <text x={NODE.width - 12} y={20} textAnchor="end" className="fill-muted font-mono text-[10px]">
         {offsetLabel(node)}
       </text>
       {lines.map((line, i) => (
-        <text key={i} x={12} y={40 + i * 15} className="fill-ink text-[12px]">
+        <text key={i} x={12} y={40 + i * 15} className="fill-ink text-[12px] font-medium">
           {line}
         </text>
       ))}
@@ -97,7 +109,7 @@ export function CausalChain({
   const described = `chain-text-${incident.id}`;
   return (
     <div>
-      <div className="overflow-x-auto px-4 pt-4 pb-2">
+      <div className="overflow-x-auto pt-1 pb-3">
         <svg
           role="group"
           aria-label={`Causal chain diagram with ${layout.nodes.length} ${layout.nodes.length === 1 ? "step" : "steps"}`}
@@ -117,15 +129,23 @@ export function CausalChain({
             const to = layout.nodes[edge.to];
             const sure = edge.certainty === "direct";
             return (
-              <path
-                key={`${edge.from}-${edge.to}`}
-                d={edgePath(from, to)}
-                fill="none"
-                markerEnd="url(#chain-arrow)"
-                className={from.suspect ? "stroke-warn" : "stroke-faint"}
-                strokeWidth={1.5}
-                strokeDasharray={sure ? undefined : "5 4"}
-              />
+              <g key={`${edge.from}-${edge.to}`}>
+                <path
+                  d={edgePath(from, to)}
+                  fill="none"
+                  markerEnd="url(#chain-arrow)"
+                  className={from.suspect ? "stroke-warn" : "stroke-faint"}
+                  strokeWidth={1.5}
+                  strokeDasharray={sure ? undefined : "5 4"}
+                />
+                {/* Where the link leaves its cause: a dot, as at a joint in a diagram. */}
+                <circle
+                  cx={from.x + NODE.width}
+                  cy={from.y + NODE.height / 2}
+                  r={3}
+                  className={from.suspect ? "fill-warn" : "fill-faint"}
+                />
+              </g>
             );
           })}
           {layout.nodes.map((node) => (
@@ -133,7 +153,7 @@ export function CausalChain({
           ))}
         </svg>
       </div>
-      <div className="flex flex-wrap items-center gap-x-4 gap-y-1 px-4 pb-2 text-2xs text-muted">
+      <div className="flex flex-wrap items-center gap-x-5 gap-y-1 pb-3 text-2xs text-muted">
         <span className="inline-flex items-center gap-1.5">
           <svg width="22" height="6" aria-hidden="true"><path d="M0 3H22" className="stroke-faint" strokeWidth="1.5" /></svg>
           direct: how the protocols work
@@ -144,7 +164,7 @@ export function CausalChain({
         </span>
         {layout.nodes.some((node) => node.suspect) && (
           <span className="inline-flex items-center gap-1.5">
-            <svg width="22" height="10" aria-hidden="true"><rect x="1" y="1" width="20" height="8" rx="2" fill="none" className="stroke-warn" strokeDasharray="4 3" /></svg>
+            <svg width="22" height="10" aria-hidden="true"><rect x="1" y="1" width="20" height="8" rx="1" fill="none" className="stroke-warn" strokeDasharray="4 3" /></svg>
             possible cause: came shortly before, not proven
           </span>
         )}
@@ -152,7 +172,7 @@ export function CausalChain({
       <p id={described} className="sr-only">
         {sentences.join(" ")}
       </p>
-      <details className="border-t border-line px-4 py-2 text-sm">
+      <details className="border-t border-line py-2 text-sm">
         <summary className="cursor-pointer text-xs text-muted hover:text-ink">Read the chain as text</summary>
         <ol aria-label="The causal chain as text" className="mt-2 list-decimal space-y-1 pl-5 text-ink">
           {sentences.map((sentence, i) => (

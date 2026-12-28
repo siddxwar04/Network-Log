@@ -52,7 +52,9 @@ export default function TimelineChart({ lanes, clusters, range, current = null, 
     const faint = token("--faint");
     const line = token("--line");
     const raised = token("--raised");
-    const accent = token("--accent");
+    // The highlighter where it reads as a line (dark), ink where it does not (light).
+    const accent = token("--focus");
+    const brush = token("--mark");
     const roots = clusters.filter((cluster) => cluster.root);
     const firstRoot = roots.length ? Math.min(...roots.map((cluster) => cluster.start)) : null;
     // A little room at each end, so the first and last markers clear the axes.
@@ -107,6 +109,7 @@ export default function TimelineChart({ lanes, clusters, range, current = null, 
     chart.setOption({
       useUTC: true,
       animation: false,
+      textStyle: { fontFamily: getComputedStyle(document.body).fontFamily || "sans-serif" },
       grid: { left: 88, right: 40, top: 30, bottom: 40 },
       brush: {
         xAxisIndex: 0,
@@ -114,13 +117,14 @@ export default function TimelineChart({ lanes, clusters, range, current = null, 
         brushMode: "single",
         transformable: false,
         throttleType: "debounce",
-        brushStyle: { color: "rgba(106, 160, 255, 0.15)", borderColor: accent, borderWidth: 1 },
+        brushStyle: { color: `color-mix(in srgb, ${brush} 22%, transparent)`, borderColor: accent, borderWidth: 1 },
         outOfBrush: { colorAlpha: 1 },
       },
       tooltip: {
         trigger: "item",
         backgroundColor: raised,
         borderColor: line,
+        borderRadius: 2,
         textStyle: { color: ink, fontSize: 12 },
         extraCssText: "max-width: 420px; white-space: normal;",
         formatter: (params: { value: [number, number, number, number] }) => {
@@ -145,7 +149,7 @@ export default function TimelineChart({ lanes, clusters, range, current = null, 
         nameTextStyle: { color: muted, fontSize: 11 },
         axisLine: { lineStyle: { color: line } },
         axisLabel: { color: faint, fontSize: 11, hideOverlap: true, formatter: "{HH}:{mm}:{ss}" },
-        splitLine: { show: true, lineStyle: { color: line, type: "dashed" } },
+        splitLine: { show: true, lineStyle: { color: line, type: "dashed", opacity: 0.6 } },
       },
       yAxis: {
         type: "category",

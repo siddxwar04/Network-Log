@@ -42,14 +42,14 @@ export default function IncidentsPage() {
         title="Incidents"
         meta={incidents.data && `${incidents.data.total} in ${name}`}
         actions={
-          <div role="group" aria-label="Sort by" className="inline-flex rounded-md border border-line-strong p-0.5">
+          <div role="group" aria-label="Sort by" className="inline-flex rounded-sm border border-line-strong">
             {(["severity", "time"] as Order[]).map((value) => (
               <button
                 key={value}
                 type="button"
                 aria-pressed={order === value}
                 onClick={() => setOrder(value)}
-                className={`rounded px-2.5 py-1 text-sm ${order === value ? "bg-raised text-ink" : "text-muted hover:text-ink"}`}
+                className={`px-3 py-1.5 text-sm font-medium transition-colors ${order === value ? "bg-accent text-accent-ink" : "text-muted hover:text-ink"}`}
               >
                 {value === "severity" ? "Most severe" : "Earliest"}
               </button>
@@ -66,7 +66,7 @@ export default function IncidentsPage() {
           <EmptyState title="No incidents found in this log." icon={<ShieldCheck aria-hidden="true" className="mb-2 size-8 text-ok" />} />
         </Panel>
       ) : (
-        <ul className="grid gap-3 lg:grid-cols-2">
+        <ul className="border-b border-line">
           {sorted.map((incident) => (
             <li key={incident.id}>
               <IncidentCard uploadId={id} incident={incident} />

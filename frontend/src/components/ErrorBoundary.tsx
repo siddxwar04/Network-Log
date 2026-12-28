@@ -37,7 +37,7 @@ export class ErrorBoundary extends Component<{ children: ReactNode; resetKey?: s
             <Button onClick={() => this.setState({ error: null })}>Try again</Button>
             <a
               href="/"
-              className="inline-flex items-center rounded-md px-3 py-1.5 text-sm font-medium text-accent hover:underline"
+              className="link inline-flex items-center px-3 py-1.5 text-sm font-medium"
             >
               Back to uploads
             </a>

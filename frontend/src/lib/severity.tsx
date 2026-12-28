@@ -16,14 +16,12 @@ import { LEVELS } from "../api/types";
 interface LevelStyle {
   label: string;
   icon: LucideIcon;
-  // A filled badge with readable contrast in both themes.
+  // A solid flag in the level's color, with text that reads on it in both themes.
   badge: string;
-  // The color alone, for an icon, a bar or a left edge.
+  // The color alone, for an icon, a bar or a ruled line.
   text: string;
   bar: string;
-  edge: string;
-  // A tinted surface with a colored border, for the one thing on a screen that matters most.
-  wash: string;
+  rule: string;
   // The name of the CSS variable holding the solid color, for charts.
   cssVar: string;
 }
@@ -32,51 +30,46 @@ export const SEVERITY: Record<Level, LevelStyle> = {
   critical: {
     label: "Critical",
     icon: OctagonAlert,
-    badge: "bg-sev-critical-bg text-sev-critical-fg ring-sev-critical/45",
+    badge: "bg-sev-critical text-sev-critical-on",
     text: "text-sev-critical",
     bar: "bg-sev-critical",
-    edge: "border-l-sev-critical",
-    wash: "border-sev-critical/50 bg-sev-critical-bg",
+    rule: "border-sev-critical",
     cssVar: "--sev-critical",
   },
   high: {
     label: "High",
     icon: TriangleAlert,
-    badge: "bg-sev-high-bg text-sev-high-fg ring-sev-high/45",
+    badge: "bg-sev-high text-sev-high-on",
     text: "text-sev-high",
     bar: "bg-sev-high",
-    edge: "border-l-sev-high",
-    wash: "border-sev-high/50 bg-sev-high-bg",
+    rule: "border-sev-high",
     cssVar: "--sev-high",
   },
   medium: {
     label: "Medium",
     icon: CircleAlert,
-    badge: "bg-sev-medium-bg text-sev-medium-fg ring-sev-medium/45",
+    badge: "bg-sev-medium text-sev-medium-on",
     text: "text-sev-medium",
     bar: "bg-sev-medium",
-    edge: "border-l-sev-medium",
-    wash: "border-sev-medium/50 bg-sev-medium-bg",
+    rule: "border-sev-medium",
     cssVar: "--sev-medium",
   },
   low: {
     label: "Low",
     icon: CircleDot,
-    badge: "bg-sev-low-bg text-sev-low-fg ring-sev-low/45",
+    badge: "bg-sev-low text-sev-low-on",
     text: "text-sev-low",
     bar: "bg-sev-low",
-    edge: "border-l-sev-low",
-    wash: "border-sev-low/50 bg-sev-low-bg",
+    rule: "border-sev-low",
     cssVar: "--sev-low",
   },
   info: {
     label: "Info",
     icon: Info,
-    badge: "bg-sev-info-bg text-sev-info-fg ring-sev-info/45",
+    badge: "bg-sev-info text-sev-info-on",
     text: "text-sev-info",
     bar: "bg-sev-info",
-    edge: "border-l-sev-info",
-    wash: "border-sev-info/50 bg-sev-info-bg",
+    rule: "border-sev-info",
     cssVar: "--sev-info",
   },
 };
@@ -91,9 +84,9 @@ export function SeverityBadge({ level, count }: { level: Level; count?: number }
   const Icon = style.icon;
   return (
     <span
-      className={`inline-flex items-center gap-1 rounded-sm px-1.5 py-0.5 text-xs font-medium ring-1 ring-inset ${style.badge}`}
+      className={`inline-flex items-center gap-1 rounded-xs px-1.5 py-px text-2xs leading-[1.125rem] font-semibold tracking-[0.07em] whitespace-nowrap uppercase [font-stretch:88%] ${style.badge}`}
     >
-      <Icon aria-hidden="true" className="size-3.5 shrink-0" />
+      <Icon aria-hidden="true" className="size-3 shrink-0" strokeWidth={2.5} />
       {count !== undefined && <span className="tabular-nums">{count}</span>}
       <span>{style.label}</span>
     </span>

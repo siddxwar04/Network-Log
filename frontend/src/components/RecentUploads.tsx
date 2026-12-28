@@ -35,7 +35,7 @@ function StatusChip({ upload }: { upload: UploadListItem }) {
   }
   const step = STEPS.find((s) => s.stage === upload.stage);
   return (
-    <span className="inline-flex items-center gap-1 text-sm text-accent">
+    <span className="inline-flex items-center gap-1 text-sm text-ink">
       <LoaderCircle aria-hidden="true" className="size-4 animate-spin" />
       {step ? step.label : "Waiting"}
     </span>
@@ -67,7 +67,7 @@ export function RecentUploads() {
   return (
     <Panel
       title="Recent uploads"
-      action={list.data && <span className="text-xs text-faint tabular-nums">{formatNumber(list.data.total)}</span>}
+      action={list.data && <span className="font-mono text-xs text-faint tabular-nums">{formatNumber(list.data.total)}</span>}
     >
       {list.error && !list.data ? (
         <ErrorState error={list.error} onRetry={() => list.refetch()} />
@@ -78,47 +78,47 @@ export function RecentUploads() {
       ) : (
         <div className="overflow-x-auto">
           <table className="w-full text-left text-sm">
-            <thead className="border-b border-line">
+            <thead className="border-y border-line">
               <tr>
-                <th scope="col" className="eyebrow px-4 py-2">File</th>
-                <th scope="col" className="eyebrow hidden px-4 py-2 md:table-cell">Uploaded</th>
-                <th scope="col" className="eyebrow hidden px-4 py-2 text-right sm:table-cell">Lines</th>
-                <th scope="col" className="eyebrow px-4 py-2">Incidents</th>
-                <th scope="col" className="eyebrow px-4 py-2">Status</th>
-                <th scope="col" className="w-10 px-2 py-2"><span className="sr-only">Actions</span></th>
+                <th scope="col" className="eyebrow py-2 pr-6">File</th>
+                <th scope="col" className="eyebrow hidden py-2 pr-6 md:table-cell">Uploaded</th>
+                <th scope="col" className="eyebrow hidden py-2 pr-10 text-right sm:table-cell">Lines</th>
+                <th scope="col" className="eyebrow py-2 pr-6">Incidents</th>
+                <th scope="col" className="eyebrow py-2 pr-6">Status</th>
+                <th scope="col" className="w-10 py-2"><span className="sr-only">Actions</span></th>
               </tr>
             </thead>
             <tbody className="divide-y divide-line">
               {items.map((item) => (
-                <tr key={item.id} onClick={() => navigate(uploadHome(item))} className="cursor-pointer hover:bg-raised/60">
-                  <td className="max-w-[18rem] px-4 py-2.5">
+                <tr key={item.id} onClick={() => navigate(uploadHome(item))} className="cursor-pointer hover:bg-panel">
+                  <td className="max-w-[18rem] py-2.5 pr-6">
                     <Link
                       to={uploadHome(item)}
                       onClick={(event) => event.stopPropagation()}
-                      className="block truncate font-mono text-[13px] text-ink hover:underline"
+                      className="block truncate font-mono text-[13px] font-medium text-ink hover:underline"
                       title={item.filename}
                     >
                       {item.filename}
                     </Link>
                     {item.source === "demo" && <span className="text-xs text-faint">demo scenario</span>}
                   </td>
-                  <td className="hidden px-4 py-2.5 whitespace-nowrap text-muted md:table-cell">
+                  <td className="hidden py-2.5 pr-6 whitespace-nowrap text-muted md:table-cell">
                     {formatLocalTime(item.created_at)}
                   </td>
-                  <td className="hidden px-4 py-2.5 text-right text-muted tabular-nums sm:table-cell">
+                  <td className="hidden py-2.5 pr-10 text-right font-mono text-xs text-muted tabular-nums sm:table-cell">
                     {item.status === "processing" && item.lines === 0 ? "-" : formatNumber(item.lines)}
                   </td>
-                  <td className="px-4 py-2.5">
+                  <td className="py-2.5 pr-6">
                     {item.status === "done" ? (
                       <SeverityCounts counts={item.incidents_by_severity} />
                     ) : (
                       <span className="text-faint">-</span>
                     )}
                   </td>
-                  <td className="px-4 py-2.5 whitespace-nowrap">
+                  <td className="py-2.5 pr-6 whitespace-nowrap">
                     <StatusChip upload={item} />
                   </td>
-                  <td className="px-2 py-2.5">
+                  <td className="py-2.5 text-right">
                     <button
                       type="button"
                       onClick={(event) => {
@@ -129,7 +129,7 @@ export function RecentUploads() {
                       disabled={item.status === "processing"}
                       aria-label={`Delete ${item.filename}`}
                       title={item.status === "processing" ? "Wait until it has finished" : "Delete"}
-                      className="rounded p-1.5 text-faint hover:bg-raised hover:text-danger disabled:cursor-not-allowed disabled:opacity-40"
+                      className="rounded-sm p-1.5 text-faint hover:text-danger disabled:cursor-not-allowed disabled:opacity-40"
                     >
                       <Trash2 aria-hidden="true" className="size-4" />
                     </button>
@@ -139,7 +139,7 @@ export function RecentUploads() {
             </tbody>
           </table>
           {more > 0 && (
-            <p className="border-t border-line px-4 py-2 text-xs text-faint">
+            <p className="border-t border-line py-2 text-xs text-faint">
               Showing the {items.length} most recent of {formatNumber(list.data.total)} uploads.
             </p>
           )}
