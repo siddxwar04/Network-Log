@@ -1,5 +1,6 @@
 import { StrictMode } from "react";
-import "@fontsource-variable/ibm-plex-sans";
+// The file with the width axis, so headlines and labels can be set narrower.
+import "@fontsource-variable/ibm-plex-sans/wdth.css";
 import "@fontsource-variable/jetbrains-mono";
 import { createRoot } from "react-dom/client";
 import { BrowserRouter } from "react-router";

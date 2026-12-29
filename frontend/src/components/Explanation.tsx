@@ -25,7 +25,7 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
       type="button"
       onClick={copy}
       aria-label={copied ? `Copied ${label}` : `Copy ${label}`}
-      className="inline-flex shrink-0 items-center gap-1 rounded-md border border-line px-2 py-1 text-2xs text-muted hover:border-line-strong hover:text-ink"
+      className="inline-flex shrink-0 items-center gap-1 rounded-xs border border-line-strong px-2 py-0.5 text-2xs text-muted hover:border-ink hover:text-ink"
     >
       {copied ? <Check aria-hidden="true" className="size-3 text-ok" /> : <Copy aria-hidden="true" className="size-3" />}
       {copied ? "Copied" : "Copy"}
@@ -37,14 +37,14 @@ export function CopyButton({ text, label }: { text: string; label: string }) {
 export function SourceBadge({ explanation }: { explanation: Explanation }) {
   if (explanation.source === "fallback") {
     return (
-      <span className="inline-flex items-center gap-1 rounded-sm bg-raised px-1.5 py-0.5 text-2xs font-medium text-muted ring-1 ring-line-strong ring-inset">
+      <span className="inline-flex items-center gap-1.5 text-xs text-muted">
         <FileText aria-hidden="true" className="size-3" />
         Built-in explanation (fallback)
       </span>
     );
   }
   return (
-    <span className="inline-flex items-center gap-1 rounded-sm bg-accent/10 px-1.5 py-0.5 text-2xs font-medium text-accent ring-1 ring-accent/30 ring-inset">
+    <span className="inline-flex items-center gap-1.5 text-xs text-muted">
       <Bot aria-hidden="true" className="size-3" />
       Written by an LLM{explanation.model ? ` (${explanation.model})` : ""}
       {explanation.source === "stored" && ", stored with the demo"}
@@ -77,7 +77,7 @@ export function FallbackNote({ explanation }: { explanation: Explanation }) {
     );
   }
   return (
-    <p role="note" className="flex gap-2 rounded-md border border-warn/40 bg-warn/10 px-3 py-2 text-xs text-ink">
+    <p role="note" className="flex gap-2 rounded-sm border border-warn/50 bg-warn/10 px-3 py-2 text-xs text-ink">
       <TriangleAlert aria-hidden="true" className="mt-0.5 size-3.5 shrink-0 text-warn" />
       <span>
         The LLM&apos;s explanation could not be used ({reason}), so the built-in explanation is shown
@@ -89,8 +89,8 @@ export function FallbackNote({ explanation }: { explanation: Explanation }) {
 
 function Section({ title, id, children }: { title: string; id?: string; children: React.ReactNode }) {
   return (
-    <section id={id} className="scroll-mt-16 border-t border-line px-4 py-4">
-      <h3 className="eyebrow mb-2">{title}</h3>
+    <section id={id} className="scroll-mt-28 border-t border-line py-5">
+      <h3 className="eyebrow mb-2.5">{title}</h3>
       {children}
     </section>
   );
@@ -107,20 +107,20 @@ export function ExplanationBody({
 }) {
   return (
     <div>
-      <section className="px-4 py-4">
-        <h3 className="eyebrow mb-2">Summary</h3>
-        <p className="text-sm leading-relaxed whitespace-pre-line text-ink">{explanation.summary}</p>
+      <section className="pt-1 pb-5">
+        <h3 className="eyebrow mb-2.5">Summary</h3>
+        <p className="text-[1.0625rem] leading-relaxed whitespace-pre-line text-ink">{explanation.summary}</p>
       </section>
 
       {explanation.fix_steps.length > 0 && (
         <Section title="What to do" id="what-to-do">
-          <ol className="space-y-2">
+          <ol className="space-y-2.5">
             {explanation.fix_steps.map((step, i) => (
-              <li key={i} className="flex gap-2 text-sm text-ink">
-                <span className="mt-0.5 font-mono text-2xs text-faint">{i + 1}.</span>
+              <li key={i} className="grid grid-cols-[1.75rem_1fr] text-sm text-ink">
+                <span className="pt-0.5 font-mono text-xs text-faint tabular-nums">{i + 1}.</span>
                 <span>
                   {step.review_before_running && (
-                    <span className="mr-1.5 inline-flex items-center gap-1 rounded-sm bg-warn/15 px-1.5 py-0.5 align-middle text-2xs font-semibold tracking-wide text-warn uppercase">
+                    <span className="mr-1.5 inline-flex items-center gap-1 rounded-xs bg-warn/15 px-1.5 py-0.5 align-middle text-2xs font-semibold tracking-[0.07em] text-warn uppercase [font-stretch:88%]">
                       <ShieldAlert aria-hidden="true" className="size-3" />
                       Review before running
                     </span>
@@ -140,12 +140,16 @@ export function ExplanationBody({
           </p>
           <ul className="space-y-2">
             {explanation.verification_commands.map((item, i) => (
-              <li key={i} className="rounded-md border border-line bg-sunken p-2">
-                <div className="flex items-start gap-2">
+              <li key={i}>
+                {/* The command as it would sit at a device's prompt; the # is decoration. */}
+                <div className="log-surface flex items-start gap-2 rounded-sm border border-line px-3 py-2">
+                  <span aria-hidden="true" className="font-mono text-xs text-faint select-none">
+                    #
+                  </span>
                   <code className="min-w-0 flex-1 font-mono text-xs break-all text-ink">{item.command}</code>
                   <CopyButton text={item.command} label={item.command} />
                 </div>
-                <p className="mt-1 text-xs text-muted">Healthy: {item.purpose}</p>
+                <p className="mt-1 pl-3 text-xs text-muted">Healthy: {item.purpose}</p>
               </li>
             ))}
           </ul>
@@ -154,10 +158,10 @@ export function ExplanationBody({
 
       {explanation.timeline.length > 0 && (
         <Section title="What happened, step by step">
-          <ol className="space-y-2">
+          <ol className="space-y-2.5">
             {explanation.timeline.map((step, i) => (
-              <li key={i} className="flex gap-2 text-sm text-ink">
-                <span className="mt-0.5 font-mono text-2xs text-faint">{i + 1}.</span>
+              <li key={i} className="grid grid-cols-[1.75rem_1fr] text-sm text-ink">
+                <span className="pt-0.5 font-mono text-xs text-faint tabular-nums">{i + 1}.</span>
                 <span>
                   {step.text}
                   <CitationList lines={step.lines} lookup={lookup} onSelect={onSelect} />
@@ -172,7 +176,7 @@ export function ExplanationBody({
         <Section title="Likely root cause">
           <ul className="space-y-3">
             {explanation.hypotheses.map((hypothesis, i) => (
-              <li key={i} className="rounded-md border border-line bg-sunken p-3 text-sm">
+              <li key={i} className="rounded-sm border border-line bg-panel p-4 text-sm">
                 <p className="text-ink">{hypothesis.text}</p>
                 <dl className="mt-2 grid gap-1 text-xs">
                   <div className="flex flex-wrap items-baseline gap-1">
@@ -204,7 +208,7 @@ export function ExplanationBody({
 
       {explanation.impact.length > 0 && (
         <Section title="Impact">
-          <ul className="list-disc space-y-2 pl-5 text-sm text-ink">
+          <ul className="list-[square] space-y-2 pl-5 text-sm text-ink marker:text-faint">
             {explanation.impact.map((item, i) => (
               <li key={i}>
                 {item.text}
@@ -225,13 +229,13 @@ export function Unknowns({ items }: { items: string[] }) {
   return (
     <section
       aria-labelledby="unknowns-heading"
-      className="rounded-lg border border-warn/40 border-l-4 border-l-warn bg-warn/5 p-4"
+      className="rounded-sm border border-warn/50 bg-warn/10 px-4 py-3.5"
     >
-      <h2 id="unknowns-heading" className="flex items-center gap-2 text-sm font-semibold text-ink">
-        <TriangleAlert aria-hidden="true" className="size-4 text-warn" />
+      <h2 id="unknowns-heading" className="eyebrow flex items-center gap-2 text-ink">
+        <TriangleAlert aria-hidden="true" className="size-3.5 text-warn" />
         What these logs cannot tell us
       </h2>
-      <ul className="mt-2 list-disc space-y-1.5 pl-6 text-sm text-ink">
+      <ul className="mt-2 list-[square] space-y-1.5 pl-5 text-sm text-ink marker:text-warn">
         {items.map((item) => (
           <li key={item}>{item}</li>
         ))}

@@ -34,55 +34,39 @@ const WORDS: Record<StepState, string> = {
   failed: "failed",
 };
 
-const CIRCLE: Record<StepState, string> = {
-  done: "border-ok bg-ok text-canvas",
-  active: "border-accent text-accent",
-  pending: "border-line text-muted",
-  failed: "border-danger bg-danger text-canvas",
+const BAR: Record<StepState, string> = {
+  done: "bg-ink",
+  active: "bg-mark animate-pulse",
+  pending: "bg-line",
+  failed: "bg-danger",
 };
 
+/** The pipeline as one rule cut into five lengths. Each fills in as its stage finishes; the
+ * one in progress is drawn in highlighter. */
 export function Stepper({ stage, failedStage }: { stage: Stage; failedStage?: Stage | null }) {
   const states = stepStates(stage, failedStage ?? null);
   return (
-    <ol className="grid grid-cols-5 gap-1 sm:gap-2" aria-label="Pipeline stages">
+    <ol className="grid grid-cols-5 gap-1.5" aria-label="Pipeline stages">
       {STEPS.map((step, i) => {
         const state = states[i];
         return (
-          <li
-            key={step.stage}
-            className="flex min-w-0 flex-col items-center gap-1.5 text-center"
-            aria-current={state === "active" ? "step" : undefined}
-            data-state={state}
-          >
-            <div className="flex w-full items-center">
-              <span
-                aria-hidden="true"
-                className={`h-0.5 flex-1 ${i === 0 ? "invisible" : states[i - 1] === "done" ? "bg-ok" : "bg-line"}`}
-              />
-              <span
-                className={`flex size-8 shrink-0 items-center justify-center rounded-full border-2 text-xs font-semibold ${CIRCLE[state]}`}
-                aria-hidden="true"
-              >
-                {state === "done" ? (
-                  <Check className="size-4" strokeWidth={3} />
-                ) : state === "failed" ? (
-                  <X className="size-4" strokeWidth={3} />
-                ) : state === "active" ? (
-                  <LoaderCircle className="size-4 animate-spin" />
-                ) : (
-                  i + 1
-                )}
+          <li key={step.stage} className="min-w-0" aria-current={state === "active" ? "step" : undefined} data-state={state}>
+            <span aria-hidden="true" className={`block h-1.5 ${BAR[state]}`} />
+            <span className="mt-2.5 flex min-w-0 items-center gap-1.5">
+              <span aria-hidden="true" className="font-mono text-2xs text-faint tabular-nums">
+                {i + 1}
               </span>
               <span
-                aria-hidden="true"
-                className={`h-0.5 flex-1 ${i === STEPS.length - 1 ? "invisible" : state === "done" ? "bg-ok" : "bg-line"}`}
-              />
-            </div>
-            <span
-              className={`truncate text-xs font-medium sm:text-sm ${state === "pending" ? "text-muted" : "text-ink"}`}
-            >
-              {step.label}
-              <span className="sr-only">: {WORDS[state]}</span>
+                className={`truncate text-xs sm:text-sm ${
+                  state === "pending" ? "text-muted" : state === "failed" ? "font-medium text-danger" : "font-medium text-ink"
+                }`}
+              >
+                {step.label}
+                <span className="sr-only">: {WORDS[state]}</span>
+              </span>
+              {state === "done" && <Check aria-hidden="true" className="size-3.5 shrink-0 text-ok" strokeWidth={3} />}
+              {state === "failed" && <X aria-hidden="true" className="size-3.5 shrink-0 text-danger" strokeWidth={3} />}
+              {state === "active" && <LoaderCircle aria-hidden="true" className="size-3.5 shrink-0 animate-spin text-muted" />}
             </span>
           </li>
         );

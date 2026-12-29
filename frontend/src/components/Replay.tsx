@@ -100,14 +100,14 @@ export function ReplayBar({
   return (
     <section
       aria-label="Replay"
-      className="fixed inset-x-0 bottom-0 z-40 border-t border-line-strong bg-raised shadow-panel"
+      className="fixed inset-x-0 bottom-0 z-40 border-t-2 border-ink bg-panel shadow-pop"
     >
       {steps.length > 1 && steps.length <= TRACK_MAX && (
-        <ol aria-label="Steps" className="mx-auto flex max-w-6xl items-center gap-1 overflow-x-auto px-4 pt-3 pb-0.5">
+        <ol aria-label="Steps" className="mx-auto flex max-w-[86rem] items-center gap-1 overflow-x-auto px-5 pt-3 pb-0.5 sm:px-8">
           {steps.map((item, i) => (
             <li key={i} className="flex shrink-0 items-center gap-1">
               {i > 0 && (
-                <ArrowRight aria-hidden="true" className={`size-3.5 transition-colors ${i <= index ? "text-accent" : "text-faint"}`} />
+                <ArrowRight aria-hidden="true" className={`size-3.5 transition-colors ${i <= index ? "text-ink" : "text-line-strong"}`} />
               )}
               <button
                 type="button"
@@ -115,12 +115,12 @@ export function ReplayBar({
                 aria-label={`Go to step ${i + 1}: ${item.title}`}
                 aria-current={i === index ? "step" : undefined}
                 title={item.sentence}
-                className={`inline-flex items-center justify-center rounded-full border text-2xs font-semibold tabular-nums transition-all ${
+                className={`inline-flex items-center justify-center rounded-full border font-mono text-2xs font-semibold tabular-nums transition-all ${
                   i === index
-                    ? "size-7 border-accent bg-accent text-accent-ink ring-2 ring-accent/30"
+                    ? "size-7 border-mark bg-mark text-mark-ink ring-2 ring-mark/30"
                     : i < index
-                      ? "size-6 border-accent bg-accent/15 text-ink hover:bg-accent/25"
-                      : "size-6 border-line-strong bg-panel text-muted hover:border-faint hover:text-ink"
+                      ? "size-6 border-ink bg-ink text-canvas hover:opacity-80"
+                      : "size-6 border-line-strong text-muted hover:border-ink hover:text-ink"
                 }`}
               >
                 {i + 1}
@@ -129,13 +129,13 @@ export function ReplayBar({
           ))}
         </ol>
       )}
-      <div className="mx-auto flex max-w-6xl flex-wrap items-center gap-x-4 gap-y-2 px-4 py-3">
+      <div className="mx-auto flex max-w-[86rem] flex-wrap items-center gap-x-6 gap-y-2 px-5 py-3 sm:px-8">
         <div className="min-w-0 flex-1 basis-80">
           <p className="flex flex-wrap items-center gap-x-2 text-2xs text-muted">
-            <span className="rounded-sm bg-accent px-1.5 py-0.5 font-semibold text-accent-ink">
+            <span className="rounded-xs bg-mark px-1.5 py-px font-mono font-semibold text-mark-ink">
               Step {index + 1} of {steps.length}
             </span>
-            <span className={`font-semibold tracking-wide uppercase ${step.node.suspect ? "text-warn" : step.node.root ? "text-root" : "text-faint"}`}>
+            <span className={`eyebrow ${step.node.suspect ? "text-warn" : step.node.root ? "text-root" : ""}`}>
               {step.title}
             </span>
             {step.devices.length > 0 && <span className="font-mono text-ink">{step.devices.join(", ")}</span>}
@@ -146,7 +146,7 @@ export function ReplayBar({
           <p
             key={index}
             data-motion={still ? "off" : "on"}
-            className={`mt-1 text-base leading-snug text-ink ${still ? "" : "replay-step"}`}
+            className={`mt-1.5 text-lg leading-snug text-ink ${still ? "" : "replay-step"}`}
           >
             {step.sentence}
           </p>
@@ -173,7 +173,7 @@ export function ReplayBar({
       </div>
       {steps.length > TRACK_MAX && (
         <div aria-hidden="true" className="h-1 bg-line">
-          <div className="h-full bg-accent transition-all" style={{ width: `${((index + 1) / steps.length) * 100}%` }} />
+          <div className="h-full bg-mark transition-all" style={{ width: `${((index + 1) / steps.length) * 100}%` }} />
         </div>
       )}
     </section>

@@ -59,12 +59,12 @@ export function IncidentTimeline({
   const kinds = useMemo(() => new Set(timeline.events.map((event) => event.kind)), [timeline]);
 
   if (!full || !range) {
-    return <p className="px-4 py-4 text-sm text-muted">None of this incident&apos;s events has a time, so there is no timeline to draw.</p>;
+    return <p className="py-4 text-sm text-muted">None of this incident&apos;s events has a time, so there is no timeline to draw.</p>;
   }
   const shown = clusters.reduce((sum, cluster) => sum + cluster.events.length, 0);
   return (
     <figure className="m-0">
-      <div className="flex flex-wrap items-center justify-between gap-2 px-4 pt-3">
+      <div className="flex flex-wrap items-center justify-between gap-2">
         <Legend kinds={kinds} />
         <div className="flex items-center gap-2">
           {zoom && (
@@ -78,12 +78,12 @@ export function IncidentTimeline({
           </Button>
         </div>
       </div>
-      <div role="img" aria-label={describeTimeline(timeline)} className="px-2">
-        <Suspense fallback={<div style={{ height: laneHeight(lanes.length) }} className="animate-pulse rounded bg-raised" />}>
+      <div role="img" aria-label={describeTimeline(timeline)}>
+        <Suspense fallback={<div style={{ height: laneHeight(lanes.length) }} className="animate-pulse rounded-sm bg-raised" />}>
           <TimelineChart lanes={lanes} clusters={clusters} range={range} current={current} onZoom={setZoom} onSelect={onSelect} />
         </Suspense>
       </div>
-      <figcaption className="px-4 pb-3 text-2xs text-faint">
+      <figcaption className="text-2xs text-faint">
         {plural(shown, "event")} in {plural(clusters.length, "marker")}
         {timeline.truncated && `; only the first ${timeline.events.length} of ${timeline.total_events} events are drawn`}.
         Hover a marker to read its log line; click it to find the line in the evidence.

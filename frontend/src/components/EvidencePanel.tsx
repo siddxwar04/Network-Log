@@ -26,7 +26,7 @@ function Context({ uploadId, line }: { uploadId: string; line: number }) {
   if (around.error) return <ErrorState error={around.error} onRetry={() => around.refetch()} />;
   if (!around.data) return <Spinner label="Reading the lines around it" className="px-3 py-2" />;
   return (
-    <ol aria-label={`Lines around line ${line}`} className="mt-2 space-y-1 border-l-2 border-line pl-3">
+    <ol aria-label={`Lines around line ${line}`} className="mt-2 space-y-1 border-l border-line-strong pl-3">
       {around.data.lines.map((item) => (
         <li key={item.line} className="flex gap-2">
           <span className="w-12 shrink-0 text-right font-mono text-2xs text-faint">{item.line}</span>
@@ -53,22 +53,20 @@ function Row({
       tabIndex={-1}
       data-selected={selected || undefined}
       aria-current={selected ? "true" : undefined}
-      className={`scroll-mt-4 rounded-md border-l-2 py-1.5 pr-2 pl-3 transition-colors ${
-        selected ? "cite-flash border-accent bg-accent/15" : "border-transparent hover:bg-raised"
+      className={`scroll-mt-10 border-l-2 py-2 pr-3 pl-3 transition-colors ${
+        selected ? "cite-flash border-mark bg-mark/12" : "border-transparent hover:bg-raised/60"
       }`}
     >
       <div className="flex flex-wrap items-center gap-x-2.5 gap-y-0.5 text-2xs text-muted">
-        <span className={`font-mono font-medium tabular-nums ${selected ? "text-accent" : "text-faint"}`}>
+        <span className={`font-mono font-medium tabular-nums ${selected ? "text-mark" : "text-faint"}`}>
           Line {line.line}
         </span>
         {line.host && (
-          <span className="rounded-sm bg-raised px-1.5 font-mono font-medium text-ink ring-1 ring-line-strong ring-inset">
-            {line.host}
-          </span>
+          <span className="tag">{line.host}</span>
         )}
         {line.time && <span className="font-mono tabular-nums">{utcTime(line.time)} UTC</span>}
         {selected && (
-          <span className="inline-flex items-center gap-1 font-medium text-accent">
+          <span className="inline-flex items-center gap-1 font-medium text-mark">
             <Crosshair aria-hidden="true" className="size-3" /> cited
           </span>
         )}
@@ -76,7 +74,7 @@ function Row({
           type="button"
           onClick={() => setContext((open) => !open)}
           aria-expanded={context}
-          className="ml-auto inline-flex items-center gap-1 rounded-sm px-1 hover:bg-raised hover:text-ink"
+          className="ml-auto inline-flex items-center gap-1 rounded-xs px-1 text-faint hover:text-ink"
         >
           <ChevronsUpDown aria-hidden="true" className="size-3" />
           {context ? "Hide context" : "Show context"}
@@ -102,22 +100,22 @@ export function EvidencePanel({
   const total = groups.reduce((sum, group) => sum + group.lines.length, 0);
   return (
     <div>
-      <p className="border-b border-line px-4 py-2.5 text-xs text-muted">
+      <p className="border-b border-line px-3 py-2.5 text-xs text-muted">
         {plural(total, "line")} from the uploaded file, by step of the chain. Click a line number in
         the explanation to find it here.
       </p>
       {groups.map((group) => (
-        <section key={group.key} aria-label={group.title} className="px-2 pt-3 pb-1">
-          <h3 className="sticky top-0 z-10 flex flex-wrap items-baseline gap-x-2 bg-panel/95 px-2 py-1 text-xs font-semibold text-ink backdrop-blur">
+        <section key={group.key} aria-label={group.title} className="border-b border-line last:border-b-0">
+          <h3 className="sticky top-0 z-10 flex flex-wrap items-baseline gap-x-2 border-b border-line bg-raised px-3 py-1.5 text-xs font-semibold text-ink">
             {group.root && (
-              <span className="rounded-sm bg-root/20 px-1 text-2xs font-medium text-root">
+              <span className="rounded-xs bg-root px-1.5 text-2xs leading-[1.125rem] font-semibold tracking-[0.07em] text-sunken uppercase [font-stretch:88%]">
                 Root cause
               </span>
             )}
             <span>{group.root ? group.title.replace(/^Root cause: /, "") : group.title}</span>
             {group.when && <span className="font-normal text-faint">{group.when}</span>}
           </h3>
-          <ul className="mt-1 space-y-0.5">
+          <ul className="divide-y divide-line/60">
             {group.lines.map((line) => (
               <Row key={line.line} uploadId={uploadId} line={line} selected={selected.has(line.line)} />
             ))}

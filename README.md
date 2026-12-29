@@ -127,7 +127,7 @@ A found incident matches an expected one when it is of the same type, its likely
 
 ## Screenshots
 
-![The dashboard of 02_cascade.log: the verdict first, the incident card, events over time with the incident shaded, and the totals](docs/images/dashboard.jpg)
+![The dashboard of 02_cascade.log: the verdict first, the incident in a ruled list, events over time with the incident shaded, and the totals](docs/images/dashboard.jpg)
 
 ![The incident page: the explanation with its citations on the left, the log lines they point to on the right](docs/images/incident.jpg)
 

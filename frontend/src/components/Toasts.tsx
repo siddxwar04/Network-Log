@@ -37,7 +37,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
               key={note.id}
               type={note.tone === "error" ? "foreground" : "background"}
               onOpenChange={(open) => !open && remove(note.id)}
-              className="flex items-start gap-3 rounded-lg border border-line-strong bg-raised p-3 shadow-pop data-[state=closed]:opacity-0"
+              className="flex items-start gap-3 rounded-sm border border-ink bg-panel p-3 shadow-pop data-[state=closed]:opacity-0"
             >
               <Icon
                 aria-hidden="true"
@@ -51,7 +51,7 @@ export function ToastProvider({ children }: { children: ReactNode }) {
                   </Toast.Description>
                 )}
               </div>
-              <Toast.Close aria-label="Dismiss" className="rounded p-0.5 text-muted hover:text-ink">
+              <Toast.Close aria-label="Dismiss" className="rounded-xs p-0.5 text-muted hover:text-ink">
                 <X aria-hidden="true" className="size-4" />
               </Toast.Close>
             </Toast.Root>

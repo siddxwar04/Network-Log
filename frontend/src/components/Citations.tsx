@@ -27,10 +27,11 @@ export function Citation({
         onClick={() => onSelect(line)}
         aria-describedby={evidence ? preview : undefined}
         aria-label={`${against ? "Line against it" : "Line"} ${line}${evidence?.host ? ` on ${evidence.host}` : ""}`}
-        className={`rounded-sm px-1 font-mono text-2xs leading-4 ring-1 ring-inset transition ${
+        // A line number set in highlighter: the same color marks the line it points to.
+        className={`rounded-xs px-1 font-mono text-2xs leading-4 transition-colors ${
           against
-            ? "text-danger ring-danger/40 hover:bg-danger/10"
-            : "text-accent ring-accent/40 hover:bg-accent/10"
+            ? "text-danger ring-1 ring-danger/50 ring-inset hover:bg-danger/10"
+            : "bg-mark/35 text-ink hover:bg-mark hover:text-mark-ink dark:bg-mark/20"
         }`}
       >
         L{line}
@@ -40,7 +41,7 @@ export function Citation({
         <span
           id={preview}
           role="tooltip"
-          className="pointer-events-none invisible absolute top-full left-0 z-30 mt-1 w-80 max-w-[80vw] rounded-md border border-line-strong bg-raised p-2 text-left opacity-0 shadow-pop transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
+          className="pointer-events-none invisible absolute top-full left-0 z-30 mt-1 w-80 max-w-[80vw] rounded-sm border border-line-strong p-2.5 text-left log-surface opacity-0 shadow-pop transition group-focus-within:visible group-focus-within:opacity-100 group-hover:visible group-hover:opacity-100"
         >
           <span className="block text-2xs text-faint">
             Line {line}
@@ -80,7 +81,7 @@ export function CitationList({
         <button
           type="button"
           onClick={() => setAll(true)}
-          className="text-2xs text-muted underline-offset-2 hover:text-ink hover:underline"
+          className="font-mono text-2xs text-muted underline-offset-2 hover:text-ink hover:underline"
         >
           +{lines.length - shown.length} more
         </button>

@@ -19,12 +19,12 @@ function percent(value: number | null | undefined): string {
 }
 
 function Cell({ children }: { children: ReactNode }) {
-  return <td className="px-3 py-2 text-right tabular-nums">{children}</td>;
+  return <td className="py-2.5 pl-4 text-right font-mono text-xs tabular-nums">{children}</td>;
 }
 
 function Head({ children, left = false }: { children: ReactNode; left?: boolean }) {
   return (
-    <th scope="col" className={`px-3 py-2 font-medium ${left ? "text-left" : "text-right"}`}>
+    <th scope="col" className={`eyebrow py-2 align-bottom ${left ? "pr-4 text-left" : "pl-4 text-right"}`}>
       {children}
     </th>
   );
@@ -36,7 +36,7 @@ function SetsTable({ data }: { data: Evaluation }) {
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <caption className="sr-only">Detection results by test set</caption>
-        <thead className="border-b border-line text-xs text-muted">
+        <thead className="border-y border-line">
           <tr>
             <Head left>Set</Head>
             <Head>Files</Head>
@@ -58,8 +58,8 @@ function SetsTable({ data }: { data: Evaluation }) {
             const s = data.sets[key] as EvaluationSet;
             const o = s.overall;
             return (
-              <tr key={key} className="border-b border-line last:border-0">
-                <th scope="row" className="px-3 py-2 text-left font-medium text-ink">
+              <tr key={key} className="border-b border-line">
+                <th scope="row" className="py-2.5 pr-4 text-left font-medium text-ink">
                   {label}
                   <span className="block text-2xs font-normal text-faint">{note}</span>
                 </th>
@@ -91,7 +91,7 @@ function TypesTable({ types }: { types: Record<string, DetectionScore> }) {
     <div className="overflow-x-auto">
       <table className="w-full text-sm">
         <caption className="sr-only">Held-out results by incident type</caption>
-        <thead className="border-b border-line text-xs text-muted">
+        <thead className="border-y border-line">
           <tr>
             <Head left>Incident type</Head>
             <Head>Incidents</Head>
@@ -104,8 +104,8 @@ function TypesTable({ types }: { types: Record<string, DetectionScore> }) {
         </thead>
         <tbody>
           {Object.entries(types).map(([name, b]) => (
-            <tr key={name} className="border-b border-line last:border-0">
-              <th scope="row" className="px-3 py-2 text-left font-mono text-xs text-ink">
+            <tr key={name} className="border-b border-line">
+              <th scope="row" className="py-2.5 pr-4 text-left font-mono text-xs font-medium text-ink">
                 {name}
               </th>
               <Cell>{b.expected}</Cell>
@@ -124,12 +124,12 @@ function TypesTable({ types }: { types: Record<string, DetectionScore> }) {
 
 function Problems({ data }: { data: Evaluation }) {
   if (!data.problems.length) {
-    return <p className="px-4 py-4 text-sm text-muted">No misses, false alarms, wrong causes, severities or devices.</p>;
+    return <p className="pb-2 text-sm text-muted">No misses, false alarms, wrong causes, severities or devices.</p>;
   }
   return (
-    <ul className="divide-y divide-line text-sm">
+    <ul className="divide-y divide-line border-y border-line text-sm">
       {data.problems.map((item, i) => (
-        <li key={i} className="px-4 py-2">
+        <li key={i} className="py-2.5">
           <span className="font-medium text-ink">{item.kind}</span>{" "}
           <span className="font-mono text-xs text-muted">
             {item.set} / {item.file}
@@ -149,13 +149,13 @@ function Results({ data }: { data: Evaluation }) {
     .map((s) => s?.lines_per_second)
     .filter((v): v is number => typeof v === "number");
   return (
-    <div className="space-y-5">
-      <p role="note" className="rounded-md border border-warn/40 bg-warn/10 px-4 py-3 text-sm text-ink">
+    <div className="space-y-10">
+      <p role="note" className="max-w-4xl rounded-sm border border-warn/50 bg-warn/10 px-4 py-3 text-sm text-ink">
         {data.limits}
       </p>
       <Panel title="Detection">
         <SetsTable data={data} />
-        <p className="border-t border-line px-4 py-3 text-xs text-muted">{data.matching_rule}</p>
+        <p className="max-w-4xl pt-3 text-xs text-muted">{data.matching_rule}</p>
       </Panel>
       {data.sets.heldout && (
         <Panel title="Held-out, by incident type">
@@ -163,7 +163,7 @@ function Results({ data }: { data: Evaluation }) {
         </Panel>
       )}
       <Panel title="Other measures">
-        <ul className="list-disc space-y-1 px-8 py-4 text-sm text-ink">
+        <ul className="max-w-4xl list-[square] space-y-1.5 pl-5 text-sm text-ink marker:text-faint">
           {noise?.false_alarms_per_10k_lines !== null && noise?.false_alarms_per_10k_lines !== undefined && (
             <li>
               False alarms on normal traffic: {noise.false_alarms_per_10k_lines.toFixed(2)} per 10,000 lines (

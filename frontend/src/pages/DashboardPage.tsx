@@ -4,18 +4,7 @@
 //   2. incident cards   3. events over time, with incident bands   4. stat tiles
 //   5. the noisiest message patterns and the busiest devices
 
-import {
-  ArrowRight,
-  CalendarClock,
-  Download,
-  FileText,
-  Info,
-  ListTree,
-  Percent,
-  Server,
-  ShieldCheck,
-  TriangleAlert,
-} from "lucide-react";
+import { ArrowRight, Download, ShieldCheck, TriangleAlert } from "lucide-react";
 import { lazy, Suspense, useMemo, useState, type ReactNode } from "react";
 import { Navigate, useNavigate, useParams } from "react-router";
 import { api } from "../api/client";
@@ -33,27 +22,23 @@ const EventsChart = lazy(() => import("../components/EventsChart"));
 // Below this share of understood lines, problems may have been missed.
 const COVERAGE_WARNING = 95;
 
+/** One reading about the file: a label on a short rule, the figure large under it. */
 function Tile({
   label,
-  icon,
   value,
   sub,
   tone,
 }: {
   label: string;
-  icon: ReactNode;
   value: ReactNode;
   sub?: ReactNode;
   tone?: "warn";
 }) {
   return (
-    <div className={`min-w-0 bg-panel px-4 py-3 ${tone === "warn" ? "shadow-[inset_0_2px_0_var(--warn)]" : ""}`}>
-      <dt className="eyebrow flex items-center gap-1.5">
-        {icon}
-        {label}
-      </dt>
-      <dd className="mt-1 font-mono text-xl font-semibold tracking-tight text-ink tabular-nums">{value}</dd>
-      {sub && <dd className="mt-0.5 truncate text-xs text-muted">{sub}</dd>}
+    <div className={`min-w-0 border-t pt-2 ${tone === "warn" ? "border-warn" : "border-line-strong"}`}>
+      <dt className={`eyebrow ${tone === "warn" ? "text-warn" : ""}`}>{label}</dt>
+      <dd className="display mt-1 text-3xl leading-none text-ink tabular-nums">{value}</dd>
+      {sub && <dd className="mt-1.5 truncate text-xs text-muted">{sub}</dd>}
     </div>
   );
 }
@@ -66,49 +51,31 @@ function Stats({ summary }: { summary: UploadSummary }) {
   const lowCoverage = file.percent_parsed < COVERAGE_WARNING;
   const incidents = summary.summary.incidents_by_severity;
   const total = LEVELS.reduce((sum, level) => sum + incidents[level], 0);
-  const icon = "size-3.5";
   return (
-    <dl
-      aria-label="About this file"
-      className="grid grid-cols-2 gap-px overflow-hidden rounded-lg border border-line bg-line shadow-panel md:grid-cols-3 xl:grid-cols-6"
-    >
-      <Tile
-        label="Lines"
-        icon={<FileText aria-hidden="true" className={icon} />}
-        value={formatNumber(file.lines)}
-        sub={formatBytes(file.size_bytes)}
-      />
+    <dl aria-label="About this file" className="grid grid-cols-2 gap-x-6 gap-y-6 md:grid-cols-3 xl:grid-cols-6">
+      <Tile label="Lines" value={formatNumber(file.lines)} sub={formatBytes(file.size_bytes)} />
       <Tile
         label="Devices"
-        icon={<Server aria-hidden="true" className={icon} />}
         value={formatNumber(file.devices.length)}
         sub={file.devices.slice(0, 4).map((d) => d.host).join(", ") + (file.devices.length > 4 ? ", ..." : "")}
       />
       <Tile
         label="Time span"
-        icon={<CalendarClock aria-hidden="true" className={icon} />}
         value={span === null ? "-" : formatDuration(span)}
         sub={file.start && file.end ? utcSpan(file.start, file.end) : "No times in the file"}
       />
       <Tile
         label="Parsed"
-        icon={<Percent aria-hidden="true" className={icon} />}
         value={`${file.percent_parsed.toFixed(1)}%`}
         sub={file.unparsed ? `${plural(file.unparsed, "line")} not understood` : "Every line understood"}
         tone={lowCoverage ? "warn" : undefined}
       />
       <Tile
         label="Message patterns"
-        icon={<ListTree aria-hidden="true" className={icon} />}
         value={formatNumber(file.templates)}
         sub={perPattern ? `${formatNumber(perPattern)} lines per pattern` : undefined}
       />
-      <Tile
-        label="Incidents"
-        icon={<TriangleAlert aria-hidden="true" className={icon} />}
-        value={formatNumber(total)}
-        sub={<SeverityCounts counts={incidents} />}
-      />
+      <Tile label="Incidents" value={formatNumber(total)} sub={<SeverityCounts counts={incidents} />} />
     </dl>
   );
 }
@@ -124,17 +91,22 @@ const CONFIDENCE = {
 function Verdict({ id, incidents }: { id: string; incidents: IncidentSummary[] }) {
   if (incidents.length === 0) {
     return (
-      <section aria-label="Verdict" className="rounded-lg border border-ok/40 bg-ok/10 shadow-panel">
-        <EmptyState
-          title="No incidents found in this log."
-          icon={<ShieldCheck aria-hidden="true" className="mb-2 size-8 text-ok" />}
-        >
-          Nothing reached low severity or above. Routine events, such as configuration changes and
-          single interfaces going down, are recorded but are not problems on their own.
-          <div className="mt-3">
-            <LinkButton to="/">Analyze another file</LinkButton>
+      <section aria-label="Verdict" className="border-y border-line-strong py-6">
+        <div className="flex gap-4">
+          <span className="flex size-12 shrink-0 items-center justify-center rounded-sm bg-ok text-canvas">
+            <ShieldCheck aria-hidden="true" className="size-6" />
+          </span>
+          <div className="min-w-0">
+            <p className="display text-2xl leading-tight text-ink sm:text-3xl">No incidents found in this log.</p>
+            <p className="mt-2 max-w-2xl text-sm text-muted">
+              Nothing reached low severity or above. Routine events, such as configuration changes and
+              single interfaces going down, are recorded but are not problems on their own.
+            </p>
+            <div className="mt-4">
+              <LinkButton to="/">Analyze another file</LinkButton>
+            </div>
           </div>
-        </EmptyState>
+        </div>
       </section>
     );
   }
@@ -144,34 +116,32 @@ function Verdict({ id, incidents }: { id: string; incidents: IncidentSummary[] }
   const root = worst.root_cause;
   const others = incidents.length - 1;
   return (
-    <section
-      aria-label="Most serious incident"
-      className={`rounded-lg border border-l-4 p-5 shadow-panel ${style.wash} ${style.edge}`}
-    >
-      <div className="flex flex-wrap items-start gap-x-6 gap-y-4">
-        <div className="flex min-w-0 flex-1 basis-80 gap-4">
-          <span className="mt-0.5 flex size-11 shrink-0 items-center justify-center rounded-full bg-panel/70 ring-1 ring-line">
-            <Icon aria-hidden="true" className={`size-6 ${style.text}`} />
+    <section aria-label="Most serious incident" className={`border-t-[3px] border-b border-b-line-strong py-6 ${style.rule}`}>
+      <div className="flex flex-wrap items-end gap-x-10 gap-y-5">
+        <div className="flex min-w-0 flex-1 basis-[38rem] gap-4">
+          {/* The level as a placard: a solid block in its color, with its own icon. */}
+          <span className={`mt-1 flex size-12 shrink-0 items-center justify-center rounded-sm ${style.badge}`}>
+            <Icon aria-hidden="true" className="size-6" strokeWidth={2.25} />
           </span>
           <div className="min-w-0">
-            <p className="text-xs font-semibold tracking-wide text-ink uppercase">
+            <p className="eyebrow text-ink">
               {`Start here: ${style.label} incident`}
               {others > 0 && (
-                <span className="font-normal text-muted normal-case">{`, and ${others} more below`}</span>
+                <span className="font-normal text-muted normal-case tracking-normal">{`, and ${others} more below`}</span>
               )}
             </p>
-            <p className="mt-1 text-xl leading-snug font-semibold tracking-tight text-balance text-ink">
+            <p className="display mt-1.5 text-3xl leading-[1.08] text-balance text-ink sm:text-[2.5rem]">
               {worst.headline}
             </p>
             {root && root.summary !== worst.headline && (
-              <p className="mt-1.5 text-sm text-ink">
+              <p className="mt-3 max-w-3xl text-base text-ink">
                 <span className="text-muted">
                   {root.kind === "config_change" ? "Suspected cause " : "Probable cause "}
                 </span>
                 {root.summary}
               </p>
             )}
-            <p className="mt-2 text-sm text-muted">
+            <p className="mt-3 text-sm text-muted">
               {`Affects ${worst.devices.join(", ")} · began ${utcTime(worst.start)} UTC · ${CONFIDENCE[worst.confidence]}`}
             </p>
           </div>
@@ -196,7 +166,7 @@ function CoverageWarning({ id, summary }: { id: string; summary: UploadSummary }
   const lines = useUnparsedLines(id, open);
   if (summary.file.percent_parsed >= COVERAGE_WARNING) return null;
   return (
-    <div role="alert" className="rounded-lg border border-warn/60 bg-warn/10 p-4 text-sm">
+    <div role="alert" className="rounded-sm border border-warn/60 bg-warn/10 p-4 text-sm">
       <p className="flex items-start gap-2 text-ink">
         <TriangleAlert aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-warn" />
         <span>
@@ -208,7 +178,7 @@ function CoverageWarning({ id, summary }: { id: string; summary: UploadSummary }
         {open ? "Hide the lines not understood" : "Show the lines not understood"}
       </Button>
       {open && (
-        <div className="mt-3 overflow-hidden rounded-md border border-line bg-sunken">
+        <div className="log-surface mt-3 overflow-hidden rounded-sm border border-line">
           {lines.error ? (
             <ErrorState error={lines.error} onRetry={() => lines.refetch()} />
           ) : !lines.data ? (
@@ -250,11 +220,11 @@ function Timeline({ summary, onOpen }: { summary: UploadSummary; onOpen: (id: st
         )
       }
     >
-      <figure className="px-2 pt-2" role="img" aria-label={description}>
+      <figure className="-mx-2" role="img" aria-label={description}>
         {series.bars.length === 0 ? (
           <EmptyState title="No events with a time to chart." />
         ) : (
-          <Suspense fallback={<div className="h-64 animate-pulse rounded bg-raised" />}>
+          <Suspense fallback={<div className="mx-2 h-64 animate-pulse rounded-sm bg-raised" />}>
             <EventsChart series={series} onOpenIncident={onOpen} />
           </Suspense>
         )}
@@ -266,7 +236,7 @@ function Timeline({ summary, onOpen }: { summary: UploadSummary; onOpen: (id: st
 
 function Incidents({ id, incidents }: { id: string; incidents: IncidentSummary[] }) {
   return (
-    <ul className="grid gap-3 lg:grid-cols-2">
+    <ul className="border-b border-line">
       {incidents.map((incident) => (
         <li key={incident.id}>
           <IncidentCard uploadId={id} incident={incident} />
@@ -285,17 +255,18 @@ function BarList({
 }) {
   const top = Math.max(1, ...rows.map((row) => row.count));
   return (
-    <ol className="divide-y divide-line">
+    <ol className="border-t border-line">
       {rows.map((row) => (
-        <li key={row.key} className="relative px-4 py-2 text-sm" title={row.title ?? row.label}>
+        // The count is also drawn as a thin bar under the row, the longest row full width.
+        <li key={row.key} className="relative border-b border-line py-2 text-sm" title={row.title ?? row.label}>
           <span
             aria-hidden="true"
-            className="absolute inset-y-1 left-0 rounded-r bg-accent/10"
+            className="absolute -bottom-px left-0 h-0.5 bg-ink"
             style={{ width: `${(row.count / top) * 100}%` }}
           />
-          <span className="relative flex items-baseline justify-between gap-3">
-            <span className={`truncate text-ink ${mono ? "font-mono text-xs" : ""}`}>{row.label}</span>
-            <span className="shrink-0 text-xs text-muted tabular-nums">{formatNumber(row.count)}</span>
+          <span className="flex items-baseline justify-between gap-4">
+            <span className={`truncate text-ink ${mono ? "font-mono text-xs" : "font-mono text-[13px]"}`}>{row.label}</span>
+            <span className="shrink-0 font-mono text-xs text-muted tabular-nums">{formatNumber(row.count)}</span>
           </span>
         </li>
       ))}
@@ -306,7 +277,7 @@ function BarList({
 function SideLists({ summary }: { summary: UploadSummary }) {
   const devices = [...summary.file.devices].sort((a, b) => b.lines - a.lines || a.host.localeCompare(b.host));
   return (
-    <div className="grid gap-4 lg:grid-cols-[3fr_2fr]">
+    <div className="grid gap-x-10 gap-y-8 lg:grid-cols-[3fr_2fr]">
       <Panel title="Noisiest message patterns" action={<span className="text-xs text-faint">lines</span>}>
         {summary.top_templates.length === 0 ? (
           <EmptyState title="No message patterns." />
@@ -390,13 +361,13 @@ export default function DashboardPage() {
   return (
     <div className="settle">
       {header}
-      <div className="space-y-5">
+      <div className="space-y-10">
         <Verdict id={id} incidents={incidents.data.items} />
         <CoverageWarning id={id} summary={data} />
         {incidents.data.items.length > 0 && (
-          <section aria-labelledby="incidents-heading" className="space-y-3">
-            <h2 id="incidents-heading" className="text-sm font-semibold text-ink">
-              Incidents <span className="font-normal text-muted">most severe first</span>
+          <section aria-labelledby="incidents-heading">
+            <h2 id="incidents-heading" className="eyebrow pb-2 text-ink">
+              Incidents <span className="font-normal text-faint normal-case tracking-normal">most severe first</span>
             </h2>
             <Incidents id={id} incidents={incidents.data.items} />
           </section>
@@ -409,10 +380,12 @@ export default function DashboardPage() {
         <SideLists summary={data} />
         {data.assumptions.length > 0 && (
           <Panel title="Assumptions">
-            <ul className="space-y-1.5 p-4 text-sm text-muted">
+            <ul className="max-w-3xl space-y-1.5 text-sm text-muted">
               {data.assumptions.map((text) => (
-                <li key={text} className="flex gap-2">
-                  <Info aria-hidden="true" className="mt-0.5 size-4 shrink-0 text-faint" />
+                <li key={text} className="flex gap-2.5">
+                  <span aria-hidden="true" className="text-faint">
+                    &ndash;
+                  </span>
                   {text}
                 </li>
               ))}

@@ -26,26 +26,33 @@ function DemoCard({
 }) {
   const levels = scenario.incidents.map((incident) => incident.expected_severity);
   return (
+    // A row of the scenario index: its name and file, what is hidden in it, how bad.
     <button
       type="button"
       onClick={onLoad}
       disabled={disabled}
-      className="group flex min-h-[8.5rem] flex-col rounded-lg border border-line bg-panel p-3 text-left shadow-panel transition-colors hover:border-accent disabled:cursor-not-allowed disabled:opacity-60"
+      className="group grid w-full grid-cols-[1fr_auto] items-start gap-x-5 gap-y-1 border-b border-line py-3 text-left transition-colors hover:bg-panel disabled:cursor-not-allowed disabled:opacity-60 sm:grid-cols-[10.5rem_1fr_auto]"
     >
-      <span className="flex items-baseline justify-between gap-2">
-        <span className="font-medium text-ink group-hover:text-accent">{scenarioTitle(scenario.name)}</span>
-        {loading && <Spinner />}
+      <span className="min-w-0">
+        <span className="flex items-baseline gap-2">
+          <span className="font-medium text-ink decoration-line-strong underline-offset-4 group-hover:underline">
+            {scenarioTitle(scenario.name)}
+          </span>
+          {loading && <Spinner />}
+        </span>
+        <span className="block truncate font-mono text-2xs text-faint">{scenario.name}.log</span>
       </span>
-      <span className="font-mono text-2xs text-faint">{scenario.name}.log</span>
-      <span className="mt-2 line-clamp-2 text-sm text-muted">{scenario.description}</span>
-      <span className="mt-auto flex flex-wrap items-center gap-1 pt-2">
-        {levels.length === 0 ? (
-          <span className="text-xs text-ok">No incident</span>
-        ) : (
-          levels.map((level, i) => <SeverityBadge key={i} level={level} />)
-        )}
+      <span className="col-span-2 line-clamp-2 text-sm text-muted sm:col-span-1">{scenario.description}</span>
+      <span className="col-start-2 row-start-1 flex flex-col items-end gap-1 sm:col-start-3">
+        <span className="flex flex-wrap justify-end gap-1">
+          {levels.length === 0 ? (
+            <span className="text-xs text-ok">No incident</span>
+          ) : (
+            levels.map((level, i) => <SeverityBadge key={i} level={level} />)
+          )}
+        </span>
         {scenario.lines !== null && (
-          <span className="ml-auto text-xs text-faint tabular-nums">{formatNumber(scenario.lines)} lines</span>
+          <span className="font-mono text-2xs text-faint tabular-nums">{formatNumber(scenario.lines)} lines</span>
         )}
       </span>
     </button>
@@ -64,8 +71,8 @@ function YearAndTimezone({
   onTimezone: (value: string) => void;
 }) {
   return (
-    <details className="mt-3 rounded-md border border-line bg-panel px-3 py-2 text-sm">
-      <summary className="cursor-pointer text-muted">Options for logs that carry no year or timezone</summary>
+    <details className="border-b border-line py-2.5 text-sm">
+      <summary className="cursor-pointer text-muted hover:text-ink">Options for logs that carry no year or timezone</summary>
       <div className="mt-3 flex flex-wrap gap-4 pb-1">
         <label className="flex flex-col gap-1">
           <span className="text-xs text-muted">Year of the first line</span>
@@ -77,7 +84,7 @@ function YearAndTimezone({
             value={year}
             onChange={(event) => onYear(event.target.value)}
             placeholder={String(new Date().getFullYear())}
-            className="w-32 rounded border border-line-strong bg-sunken px-2 py-1 text-ink"
+            className="w-32 rounded-sm border border-line-strong bg-panel px-2 py-1 font-mono text-ink"
           />
         </label>
         <label className="flex flex-col gap-1">
@@ -87,7 +94,7 @@ function YearAndTimezone({
             value={timezone}
             onChange={(event) => onTimezone(event.target.value)}
             placeholder="UTC or +05:30"
-            className="w-40 rounded border border-line-strong bg-sunken px-2 py-1 text-ink"
+            className="w-40 rounded-sm border border-line-strong bg-panel px-2 py-1 font-mono text-ink"
           />
         </label>
       </div>
@@ -153,29 +160,29 @@ export function HomePage() {
   }
 
   return (
-    <div className="space-y-8">
-      <section aria-labelledby="upload-heading" className="grid gap-6 lg:grid-cols-[1fr_20rem]">
+    <div className="space-y-12">
+      <section aria-labelledby="upload-heading" className="grid gap-x-12 gap-y-8 lg:grid-cols-[1fr_19rem]">
         <div>
-          <h1 id="upload-heading" className="text-2xl font-semibold tracking-tight text-ink">
+          <h1 id="upload-heading" className="display text-4xl leading-[1.05] text-ink sm:text-5xl">
             Analyze a log file
           </h1>
-          <p className="mt-1 mb-4 max-w-2xl text-sm text-muted">
+          <p className="mt-3 mb-6 max-w-2xl text-base text-muted">
             CauseLine finds the incidents in router, switch, server and DHCP logs, works out what caused
             what, and explains each one with the log lines that prove it.
           </p>
           <DropZone maxBytes={maxBytes} sending={sending} disabled={loadingDemo !== null} onFile={send} />
           <YearAndTimezone year={year} timezone={timezone} onYear={setYear} onTimezone={setTimezone} />
           {problem && (
-            <p role="alert" className="mt-3 rounded-md border border-danger/40 bg-danger/10 px-3 py-2 text-sm text-ink">
+            <p role="alert" className="mt-3 rounded-sm border border-danger/50 bg-danger/10 px-3 py-2 text-sm text-ink">
               {problem}
             </p>
           )}
         </div>
-        <aside className="rounded-lg border border-line bg-sunken p-4 text-sm lg:mt-12">
-          <p className="flex items-center gap-2 font-medium text-ink">
-            <ShieldCheck aria-hidden="true" className="size-4 text-ok" /> Stays on this machine
+        <aside className="self-end border-t border-line-strong pt-2 text-sm">
+          <p className="eyebrow flex items-center gap-1.5 text-ink">
+            <ShieldCheck aria-hidden="true" className="size-3.5 text-ok" /> Stays on this machine
           </p>
-          <ul className="mt-2 space-y-1.5 text-muted">
+          <ul className="mt-3 divide-y divide-line text-muted [&>li]:py-2.5 [&>li:first-child]:pt-0">
             <li>Detection, grouping and severity are fixed rules, not guesses.</li>
             <li>An AI model is used only if you set one up, and only sees a short case file with addresses and names replaced.</li>
             <li>Every statement in an explanation points to the lines of your file behind it.</li>
@@ -184,10 +191,10 @@ export function HomePage() {
       </section>
 
       <section aria-labelledby="demo-heading">
-        <h2 id="demo-heading" className="mb-3 flex flex-wrap items-center gap-x-2 text-sm font-semibold text-ink">
-          <FlaskConical aria-hidden="true" className="size-4 text-muted" />
+        <h2 id="demo-heading" className="eyebrow flex flex-wrap items-center gap-x-2 border-t border-line-strong pt-2 pb-3 text-ink">
+          <FlaskConical aria-hidden="true" className="size-3.5 text-faint" />
           Try a demo scenario
-          <span className="font-normal text-muted">generated logs with a known incident hidden inside</span>
+          <span className="font-normal tracking-normal text-faint normal-case">generated logs with a known incident hidden inside</span>
         </h2>
         {demos.error && !demos.data ? (
           <Panel>
@@ -202,7 +209,7 @@ export function HomePage() {
             <EmptyState title="No demo scenarios are installed." />
           </Panel>
         ) : (
-          <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-5">
+          <div className="grid gap-x-12 border-t border-line xl:grid-cols-2">
             {demos.data.items.map((scenario) => (
               <DemoCard
                 key={scenario.name}

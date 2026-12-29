@@ -15,9 +15,9 @@ export const DONE_PAUSE_MS = 600;
 
 function Count({ label, value }: { label: string; value: number | undefined }) {
   return (
-    <div className="rounded-md border border-line bg-sunken px-3 py-2.5">
+    <div className="border-t border-line-strong pt-2">
       <dt className="eyebrow">{label}</dt>
-      <dd className="mt-0.5 text-xl font-semibold text-ink tabular-nums">
+      <dd className="display mt-1 text-3xl leading-none text-ink tabular-nums">
         {value === undefined ? "-" : formatNumber(value)}
       </dd>
     </div>
@@ -56,7 +56,7 @@ export function ProcessingPage() {
           <p role="alert" className="text-sm text-ink">
             {error.message} It may have been deleted.
           </p>
-          <Link to="/" className="inline-flex items-center gap-1 text-sm text-accent hover:underline">
+          <Link to="/" className="link inline-flex items-center gap-1 text-sm">
             <ArrowLeft aria-hidden="true" className="size-4" /> Back to uploads
           </Link>
         </div>
@@ -68,7 +68,7 @@ export function ProcessingPage() {
   const failedStep = STEPS.find((step) => step.stage === status?.failed_stage);
   const name = upload.data?.filename;
   return (
-    <div className="mx-auto max-w-3xl">
+    <div className="max-w-4xl">
       <PageHeader
         crumbs={[{ label: "Uploads", to: "/" }, { label: name ?? `Upload ${id}` }]}
         title={
@@ -81,26 +81,26 @@ export function ProcessingPage() {
           )
         }
       />
-      <div className="space-y-4">
-        <Panel>
-          <div className="space-y-5 p-4 sm:p-5">
+      <div className="space-y-6">
+        <div>
+          <div className="space-y-6 border-t border-line-strong pt-6">
             {status ? <Stepper stage={status.stage} failedStage={status.failed_stage} /> : !error && <Spinner label="Connecting..." />}
             <p className="text-sm text-muted" aria-live="polite">
               {status ? describe(status) : ""}
             </p>
-            <dl className="grid grid-cols-2 gap-2 sm:grid-cols-4">
+            <dl className="grid grid-cols-2 gap-x-6 gap-y-6 pt-2 sm:grid-cols-4">
               <Count label="Lines read" value={status?.counts.lines} />
               <Count label="Message patterns" value={status?.counts.templates} />
               <Count label="Findings" value={status?.counts.findings} />
               <Count label="Incidents" value={status?.counts.incidents} />
             </dl>
             {status?.stage === "done" && (
-              <Link to={`/uploads/${id}`} replace className="text-sm text-accent hover:underline">
+              <Link to={`/uploads/${id}`} replace className="link text-sm">
                 Go to the dashboard now
               </Link>
             )}
           </div>
-        </Panel>
+        </div>
 
         {error && (
           <Panel>
@@ -128,7 +128,7 @@ export function ProcessingPage() {
               <p className="text-sm text-ink">{status.error ?? "No reason was recorded."}</p>
               <Link
                 to="/"
-                className="inline-flex items-center gap-1 rounded-md border border-line-strong bg-raised px-3 py-1.5 text-sm font-medium text-ink hover:border-faint"
+                className="inline-flex items-center gap-1 rounded-sm border border-line-strong px-3 py-1.5 text-sm font-medium text-ink hover:border-ink"
               >
                 <ArrowLeft aria-hidden="true" className="size-4" /> Back to uploads
               </Link>
