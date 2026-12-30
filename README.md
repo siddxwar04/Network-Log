@@ -116,7 +116,7 @@ A found incident matches an expected one when it is of the same type, its likely
 
 **Why these numbers are weaker than they look.** The held-out files come from the same generator as the tuned ones, with the same wording, and the rules and the generator were written from the same understanding of how protocols fail. The held-out set does not yet cover port scans or DNS failures. The one gap it shows is real: when a switch reloads, the router whose link to it drops is left out of the incident, because nothing in the logs says the two are cabled together; a topology file fills it in. Explanations are not measured yet. Full results: [eval/results/latest.md](eval/results/latest.md).
 
-**On real logs.** The tool was then run on 5,037 lines of public logs from real devices it was not built around: OpenSSH and Red Hat servers, Cisco IOS and ASA, iptables and Infoblox. At first it read the header of 90% of lines and recognized the message of 27%; Cisco ASA was the worst at 28%. After fixing the formats it did not know, those figures are 99% and 49%, with ASA at 93%. It found all five password-guessing attacks above its threshold in the OpenSSH log, with no false alarms in any file, but it misses three attacks on the older Red Hat server, whose PAM-only messages the brute-force rule does not count. No real network failure, such as a link or a routing session going down, has been tested yet. [docs/REAL_LOG_TESTING.md](docs/REAL_LOG_TESTING.md) has the details, what still fails, and the rule changes proposed but not made.
+**On real logs.** The tool was then run on 5,037 lines of public logs from real devices it was not built around: OpenSSH and Red Hat servers, Cisco IOS and ASA, iptables and Infoblox. At first it read the header of 90% of lines and recognized the message of 27%; Cisco ASA was the worst at 28%. After fixing the formats it did not know, those figures are 99% and 49%, with ASA at 93%. It found all five password-guessing attacks above its threshold in the OpenSSH log, with no false alarms in any file, and at first missed all three on the older Red Hat server, which reports a failed login only through PAM. The brute-force rule now counts those lines where a server logs no other kind, which finds two of the three; the last is logged by hostname, not address, and is still missed. No real network failure, such as a link or a routing session going down, has been tested yet. [docs/REAL_LOG_TESTING.md](docs/REAL_LOG_TESTING.md) has the details, what still fails, and the rule changes proposed but not made.
 
 ## How it avoids made-up answers
 
@@ -145,7 +145,7 @@ A found incident matches an expected one when it is of the same type, its likely
 
 ## Limitations
 
-- **Tested mostly on synthetic logs.** The accuracy figures come from this project's own generator. Real logs have been tested only for reading and for password guessing; no real link, routing or DHCP failure has been tested yet. See [docs/REAL_LOG_TESTING.md](docs/REAL_LOG_TESTING.md).
+- **Tested mostly on synthetic logs.** The accuracy figures come from this project's own generator. Real logs have been tested only for reading and for password guessing (seven of eight real attacks found); no real link, routing or DHCP failure has been tested yet. See [docs/REAL_LOG_TESTING.md](docs/REAL_LOG_TESTING.md).
 - **Rule coverage is limited.** 16 rules for common failures. Anything they do not describe is not found, and the CPU, memory and MAC flapping rules have no test scenario yet.
 - **A root cause is a best reading, not a verdict.** It comes from fixed rules about what can cause what, with a stated confidence. Without a topology file the tool cannot know which cable goes where.
 - **Explanations are not yet measured against a real LLM.** The validator, retry and fallback are tested with stand-in answers, including hostile ones.
@@ -156,7 +156,7 @@ A found incident matches an expected one when it is of the same type, its likely
 ## Roadmap
 
 - Test on logs from a lab of real router images, with link, routing and DHCP failures caused on purpose.
-- Decide on the brute-force rule changes proposed after real-log testing.
+- Decide on the remaining brute-force rule changes proposed after real-log testing, starting with attackers logged by hostname.
 - Measure explanations with a real LLM: citation validity, fallback rate, and scores from people using the [manual rubric](docs/EXPLANATION_RUBRIC.md).
 - Add held-out scenarios for port scans, DNS failures, CPU, memory and MAC flapping.
 - More vendors: IOS XR, NX-OS, Juniper.

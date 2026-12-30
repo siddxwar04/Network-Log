@@ -28,6 +28,8 @@
 #   tags          add a flag when a metric reaches a level
 #   followed_by   add a flag when a second kind of event came afterwards
 #   related       add other events about the same thing to the evidence
+#   substitute    count a second kind of event too, but only where none of the rule's own
+#                 events with the same `same` fields is within one window of it
 #
 # How serious a finding is:
 #   severity           the base level: info, low, medium, high or critical
@@ -205,6 +207,14 @@ flag = "succeeded"
 event_keys = ["sshd.accepted", "SEC_LOGIN-5-LOGIN_SUCCESS"]
 same = ["src_ip"]
 within_seconds = 600
+
+# Some servers, older Red Hat ones among them, log a failed login only as PAM's
+# "authentication failure" line. Most log that line and sshd's "Failed password" for the
+# same attempt. PAM's line is therefore counted only on a device that logged no failed
+# login of the usual kind within 10 minutes of it, so no attempt is counted twice.
+[rule.substitute]
+event_keys = ["sshd.auth_failure"]
+same = ["host"]
 
 
 # --- Device health ------------------------------------------------------------------------

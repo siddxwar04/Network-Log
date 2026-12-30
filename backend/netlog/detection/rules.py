@@ -50,6 +50,7 @@ _KEYS_BY_KIND = {
         "tags",
         "followed_by",
         "related",
+        "substitute",
     },
     "sequence": _PAIR_KEYS,
     "absence": _PAIR_KEYS,
@@ -59,6 +60,7 @@ _KEYS_BY_KIND = {
 }
 _FOLLOWED_BY_KEYS = _MATCHER_KEYS | {"flag", "same", "within_seconds", "after"}
 _RELATED_KEYS = _MATCHER_KEYS | {"same", "margin_seconds", "capture"}
+_SUBSTITUTE_KEYS = _MATCHER_KEYS | {"same"}
 _ESCALATION_KEYS = {"flag", "strength_at_least", "level", "because"}
 
 
@@ -141,6 +143,19 @@ class Related:
 
 
 @dataclass(frozen=True)
+class Substitute:
+    """Events counted in place of the rule's own, where the rule's own are missing.
+
+    Some systems report a thing with one message and others with two. A substitute event
+    counts only when none of the rule's own events with the same values of `same` is
+    within one window of it, so nothing is counted twice.
+    """
+
+    matcher: Matcher
+    same: tuple[str, ...]
+
+
+@dataclass(frozen=True)
 class Escalation:
     """A condition under which a finding is more serious than the rule's base level."""
 
@@ -175,6 +190,7 @@ class Rule:
     tags: tuple[Tag, ...] = ()
     followed_by: FollowedBy | None = None
     related: Related | None = None
+    substitute: Substitute | None = None
     # share: the events matched above, as a share of the events `of` matches
     of: Matcher | None = None
     share: float = 0.0
@@ -403,6 +419,11 @@ def _parse_rule(table: dict) -> Rule:
             for shared in related.same:
                 if shared not in group_by:
                     raise sub.fail("same", f"names {shared!r}, which is not in group_by")
+        substitute = None
+        if "substitute" in table:
+            sub = reader.sub("substitute")
+            sub.check_keys(_SUBSTITUTE_KEYS)
+            substitute = Substitute(matcher=sub.matcher(), same=sub.fields("same"))
         group_names = {metric_name(name) for name in group_by}
         _check_title(reader, common["title"], title_fields | group_names | metrics)
         return Rule(
@@ -418,6 +439,7 @@ def _parse_rule(table: dict) -> Rule:
             tags=tuple(tags),
             followed_by=followed_by,
             related=related,
+            substitute=substitute,
         )
 
     same = reader.fields("same")
@@ -561,6 +583,8 @@ def event_keys_of(rule: Rule) -> list[str]:
         matchers.append(rule.followed_by.matcher)
     if rule.related:
         matchers.append(rule.related.matcher)
+    if rule.substitute:
+        matchers.append(rule.substitute.matcher)
     return [key for matcher in matchers if matcher for key in matcher.event_keys]
 
 

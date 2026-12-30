@@ -193,7 +193,7 @@ Interface names must be written in their long form.
 
 | | |
 |---|---|
-| Log signature | `sshd: Failed password for <user> from <address> port <port>` on Linux; `%SEC_LOGIN-4-LOGIN_FAILED` on Cisco |
+| Log signature | `sshd: Failed password for <user> from <address> port <port>` on Linux; `%SEC_LOGIN-4-LOGIN_FAILED` on Cisco; PAM's `authentication failure; ... rhost=<address>` on a server that logs no other kind |
 | Trigger | 20 or more from the same address within 10 minutes, across all devices |
 | Severity | Medium. Critical when a login from the same address succeeds afterwards |
 | Recorded | Number of failures, how many usernames and devices were tried, `password_spraying` at 5 or more usernames, `succeeded` with the account that was entered |
@@ -202,9 +202,12 @@ Interface names must be written in their long form.
 
 **When a success counts:** only a login after the twentieth failure and within 10 minutes of the last one. A login that succeeded before the guessing was established proves nothing.
 
+**PAM's line.** Most servers report a failed login with sshd's `Failed password` line and also with PAM's `authentication failure` line. Some, older Red Hat ones among them, write only PAM's. So PAM's line is counted only on a device that logged no failed login of the usual kind within 10 minutes of it, before or after. A server that logs both is counted as before, from sshd's lines alone; a server that logs only PAM's line is no longer invisible.
+
 **Can be wrong when:**
 - A monitoring system or script uses a stale password and retries constantly.
 - Many people share one address, such as an office behind NAT, and several mistype on the same morning.
+- A server logs only PAM's lines and sums several failures up in one (`PAM 4 more authentication failures`): each line counts as one, so the count can be lower than the number of passwords tried.
 
 **Not covered:** failures where the source is logged as a hostname, and slow guessing that stays under the threshold.
 

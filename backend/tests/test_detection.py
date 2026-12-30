@@ -6,7 +6,7 @@ import pytest
 
 from netlog.detection.engine import detect, hot_ranges
 from netlog.detection.finding import format_duration
-from netlog.detection.rules import RuleError, load_rules, parse_rules
+from netlog.detection.rules import RuleError, event_keys_of, load_rules, parse_rules
 from netlog.ingestion.ingest import ingest_file
 from netlog.ingestion.reader import RawLine
 from netlog.parsers.pipeline import LineParser
@@ -383,6 +383,126 @@ def test_a_source_logged_as_a_hostname_is_not_grouped(db):
     assert run(db, lines) == []
 
 
+# Some servers log a failed login only as PAM's line. The form here is the one an older
+# Red Hat server writes (a sanitized copy of a real line, see docs/REAL_LOG_TESTING.md).
+
+
+def pam(offset, ip=ATTACKER, user="root", host="old1"):
+    moment = START + timedelta(seconds=offset)
+    return (
+        f"{stamp(moment)} {host} sshd(pam_unix)[4101]: authentication failure; "
+        f"logname= uid=0 euid=0 tty=NODEVssh ruser= rhost={ip}  user={user}"
+    )
+
+
+def pam_modern(offset, ip=ATTACKER, host="srv1"):
+    text = (
+        "pam_unix(sshd:auth): authentication failure; logname= uid=0 euid=0 tty=ssh "
+        f"ruser= rhost={ip}  user=root"
+    )
+    return ssh(offset, text, host)
+
+
+def pam_attempts(count, spacing=10, start=0, **kw):
+    return [pam(start + n * spacing, **kw) for n in range(count)]
+
+
+def test_pam_failures_count_on_a_server_that_logs_no_other_kind(db):
+    assert run(db, pam_attempts(19)) == []
+
+    (finding,) = run(db, pam_attempts(20))
+    assert finding.rule == "brute_force_login" and finding.host == "old1"
+    assert finding.metrics["count"] == 20 and len(finding.evidence) == 20
+    assert finding.title == f"20 failed logins from {ATTACKER} in 3m 10s"
+    assert finding.severity == "medium"
+
+
+def test_a_failure_logged_both_ways_is_counted_once(db):
+    # A newer server writes PAM's line and sshd's own for the same attempt.
+    both = [line for n in range(15) for line in (pam_modern(n * 10), failed(n * 10))]
+    assert run(db, both) == []  # 15 attempts, not 30
+
+    both = [line for n in range(25) for line in (pam_modern(n * 10), failed(n * 10))]
+    (finding,) = run(db, both)
+    assert finding.metrics["count"] == 25 and len(finding.evidence) == 25
+
+
+def test_an_old_and_a_new_server_attacked_from_one_address_are_added_together(db):
+    new = [line for n in range(10) for line in (pam_modern(n * 10), failed(n * 10))]
+
+    (finding,) = run(db, new + pam_attempts(10, start=100))
+    assert finding.metrics["count"] == 20
+    assert finding.metrics["hosts"] == ["old1", "srv1"]
+
+
+def test_pam_failures_count_only_when_the_other_kind_is_a_window_away(db):
+    # One ordinary failure on the same server, from someone else, at 02:00:00.
+    other = failed(0, ip="198.51.100.9", host="old1")
+
+    # PAM's lines start exactly one window (600 s) later: the first is still within it.
+    assert run(db, [other] + pam_attempts(20, start=600)) == []
+
+    (finding,) = run(db, [other] + pam_attempts(20, start=601))
+    assert finding.metrics["count"] == 20
+    assert finding.start == START + timedelta(seconds=601)
+
+
+def test_pam_failures_from_a_hostname_are_not_grouped(db):
+    assert run(db, pam_attempts(30, ip="scanner.example.net")) == []
+
+
+def test_a_login_after_pam_failures_escalates(db):
+    (finding,) = run(db, pam_attempts(25) + [accepted(260)])
+
+    assert finding.flags == ["succeeded"] and finding.severity == "critical"
+
+
+def test_the_brute_force_rule_names_the_pam_message_as_a_substitute():
+    rules = {rule.name: rule for rule in load_rules()}
+    brute = rules["brute_force_login"]
+
+    assert brute.substitute.matcher.event_keys == ("sshd.auth_failure",)
+    assert brute.substitute.same == ("host",)
+    assert "sshd.auth_failure" in event_keys_of(brute)
+
+
+def test_a_substitute_works_for_any_rule(db):
+    # Nothing about logins is in the engine: here a device that reports a port going down
+    # only as "line protocol down" is counted, and one that reports both is not doubled.
+    rule = """
+    [[rule]]
+    name = "drops"
+    incident_type = "drops"
+    kind = "threshold"
+    title = "{interface} on {host} dropped {count} times"
+    event_keys = ["LINK-3-UPDOWN"]
+    where = { state_to = "down" }
+    group_by = ["host", "interface"]
+    window_seconds = 300
+    threshold = 3
+
+    [rule.substitute]
+    event_keys = ["LINEPROTO-5-UPDOWN"]
+    where = { state_to = "down" }
+    same = ["host", "interface"]
+    """
+
+    def proto(offset, host):
+        body = "%LINEPROTO-5-UPDOWN: Line protocol on Interface Gi0/2, changed state to down"
+        return cisco(offset, host, body)
+
+    both = [line for n in range(3) for line in (link(n * 20), proto(n * 20 + 1, "R1"))]
+    only_proto = [proto(n * 20, "R7") for n in range(3)]
+
+    findings = run(db, both + only_proto, parse_rules(rule))
+
+    assert [f.title for f in findings] == [
+        "GigabitEthernet0/2 on R1 dropped 3 times",
+        "GigabitEthernet0/2 on R7 dropped 3 times",
+    ]
+    assert [len(f.evidence) for f in findings] == [3, 3]
+
+
 # --- Rules as data -----------------------------------------------------------------------
 
 
@@ -529,6 +649,21 @@ threshold = 5
         ("threshold = 5", "threshold = 5\nthreshhold = 9", "rule 'r': threshhold is not a known"),
         ("threshold = 5", "threshold = 5\nwhere = 3", "rule 'r': where must be a table"),
         ("threshold = 5", "threshold = 5\nenabled = 1", "rule 'r': enabled must be true or false"),
+        (
+            "threshold = 5",
+            'threshold = 5\nsubstitute = { event_keys = ["Z-1-Q"] }',
+            "rule 'r': substitute.same must be a list of field names with at least one",
+        ),
+        (
+            "threshold = 5",
+            'threshold = 5\nsubstitute = { event_keys = ["Z-1-Q"], same = ["host"], gap = 3 }',
+            "rule 'r': substitute.gap is not a known setting",
+        ),
+        (
+            "threshold = 5",
+            'threshold = 5\nsubstitute = { same = ["host"] }',
+            "rule 'r': substitute.event_keys must be a list with at least one message type",
+        ),
     ],
 )
 def test_mistakes_in_a_rule_file_are_reported_clearly(good, bad, message):

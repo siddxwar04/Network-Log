@@ -2,7 +2,8 @@
 
 The engine contains no knowledge of any particular problem. It knows four things:
   - threshold: how to count events, or the different values of one field, per group in
-               a sliding window;
+               a sliding window, with substitute events counted where a device does not
+               log the usual ones;
   - share:     how to measure what share of one kind of event another kind makes up,
                such as failed DNS answers among all queries;
   - sequence:  how to spot one event followed by another;
@@ -140,9 +141,40 @@ def _capture(events: list[Event], fields: tuple[str, ...], metrics: dict, prefix
             metrics[prefix + metric_name(name)] = seen.most_common(1)[0][0]
 
 
+def _with_substitutes(
+    own: list[Event], substitutes: list[Event], same: tuple[str, ...], window: timedelta
+) -> list[Event]:
+    """The rule's own events, plus the substitute events that are not a second report of
+    one of them, in time order.
+
+    A substitute is left out when one of the rule's own events with the same values of
+    `same` lies within one window of it, before or after: there the rule's own events
+    already tell the story, and counting both would count everything twice. One that
+    lacks a `same` field cannot be checked, so it is left out too.
+    """
+    own_times = {key: [e.timestamp for e in events] for key, events in _grouped(own, same).items()}
+    kept = []
+    for event in substitutes:
+        key = _group_key(event, same)
+        if key is None:
+            continue
+        times = own_times.get(key, [])
+        nearest = bisect_left(times, event.timestamp - window)
+        if nearest < len(times) and times[nearest] <= event.timestamp + window:
+            continue
+        kept.append(event)
+    if not kept:
+        return own
+    return sorted(own + kept, key=lambda e: (e.timestamp, e.line_no))
+
+
 def _run_threshold(db: Database, upload_id: int, rule: Rule) -> list[Finding]:
     window = timedelta(seconds=rule.window_seconds)
-    groups = _grouped(_matching(db, upload_id, rule.matcher), rule.group_by)
+    matched = _matching(db, upload_id, rule.matcher)
+    if rule.substitute:
+        substitutes = _matching(db, upload_id, rule.substitute.matcher)
+        matched = _with_substitutes(matched, substitutes, rule.substitute.same, window)
+    groups = _grouped(matched, rule.group_by)
 
     later: dict[tuple, list[Event]] = {}
     if rule.followed_by:

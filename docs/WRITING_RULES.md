@@ -102,6 +102,7 @@ At least `threshold` matching events for the same group within `window_seconds`.
 | `tags` | Add a flag when a metric reaches a level: `{ name = "flag", metric = "count", at_least = 20 }` |
 | `followed_by` | Add a flag when a second kind of event came afterwards, such as a successful login after many failures |
 | `related` | Add other events about the same thing to the evidence |
+| `substitute` | Count a second kind of event as well, but only where the rule's own kind is missing: a table with `event_keys` (and optionally `where`, `where_not`) and `same`, a list of fields. A substitute event counts unless one of the rule's own events with the same values of `same` is within `window_seconds` of it, before or after. For systems that report one thing with two messages while others use only one of them: the built-in `brute_force_login` counts PAM's `sshd.auth_failure` with `same = ["host"]`, so a server that also logs `sshd.failed_password` is not counted twice |
 
 ### `kind = "share"`
 
