@@ -109,20 +109,38 @@ Detection is unchanged: the same five attacks found in the OpenSSH file, still n
 
 "Recognized" stays below 100% on purpose: most of what is left are messages no rule uses (ftpd connections, `su` sessions, sshd's `Received disconnect`, zone transfers, NetFlow cache warnings).
 
+## Step 5: the first rule change
+
+Later, the first of the proposals below was made: the brute-force rule now counts PAM's `authentication failure` line, but only on a device that logged no `Failed password` (or Cisco login failure) within the rule's 10 minutes of it, before or after. It is written as a general setting of threshold rules, `substitute`, in `config/rules.toml`; nothing about logins was added to the engine. The threshold, the window and the severity are unchanged.
+
+The same eight attacks, counted by hand from the raw text as before:
+
+| File | What happened | Before | Now |
+|---|---|---|---|
+| OpenSSH | Attackers A to E: 286, 80, 30, 26 and 20 failed logins | All five found | The same five, with the same counts |
+| OpenSSH | Attacker F: 17 in five minutes | Not reported (correct) | Not reported: its PAM lines are not added, because the server logs `Failed password` too |
+| Linux | Attacker G: 80 PAM failures in 95 seconds | Missed | **Found**: "80 failed logins from <attacker G> in 1m 35s", Medium |
+| Linux | Attacker H: 23 in 105 seconds | Missed | **Found**: "23 failed logins from <attacker H> in 1m 45s", Medium |
+| Linux | A source named only by hostname: 23 in one minute | Missed | **Still missed** (see below) |
+| Linux | A source with 20 failures in all, never more than 10 within 10 minutes | Not reported (correct) | Not reported |
+
+Seven of the eight real attacks above the threshold are now found, up from five. Every one of the 33 files was run again: no file gives an incident it did not give before, except the two above, so there are still no false alarms. The evaluation harness on the synthetic sets gives the same results as before the change: every found incident, miss and false alarm is identical.
+
+What this does not show: the Red Hat log holds no `Accepted` lines, so whether a guess succeeded cannot be seen there, and two real attacks are too few to say the rule is right for every server that logs only PAM's line.
+
 ## What still fails
 
-- **Older Red Hat brute force is not detected.** The lines are now read, but the rule does not count them.
-- **Hostnames as attackers.** When sshd logs a hostname instead of an address (`rhost=host.example.net`), it is kept as `extra.src_host`, and the brute-force rule, which groups by address, does not see it.
+- **Hostnames as attackers.** When sshd logs a hostname instead of an address (`rhost=host.example.net`), it is kept as `extra.src_host`, and the brute-force rule, which groups by address, does not see it. This is the one real attack still missed.
 - **Infoblox DNS failure share.** An Infoblox line is read as an answer, with no separate question, so the DNS failure rule, which divides failed answers by questions, cannot fire on Infoblox logs. The NXDOMAIN burst rule does work.
 - **Lines with only an uptime** (`2y10w: %SYS-...`), sent with no collector header, cannot be placed in time and stay unparsed. A collector header fixes this, and the live listener uses the arrival time.
 - **Formats not attempted:** IOS XR (`RP/0/RP0/CPU0:...`), NX-OS (`2024 Aug 27 ...`), other vendors' Cisco-like codes (`%SNMP-W-...`), Kiwi Syslog's relay format, `LOCAL4.WARNING:` prefixes, Ubiquiti's `user.info kernel:`, times with offsets such as `UTC+07:30`, and timezone names other than UTC and GMT (`AEST`, `CET`), which fall back to the timezone given with `--timezone`.
 - **No real network failures were tested.** Nothing here is a link going down, a routing neighbor lost or a DHCP pool running out on a real device. The incidents that make up most of the tool's purpose are still measured only on synthetic logs. A lab of real router images (prompt 0.4) is the next step.
 
-## Proposed changes, not made
+## Proposed changes
 
-These need a decision, because they change what the rules find and five real files are too few to tune on:
+These need a decision, because they change what the rules find and five real files are too few to tune on. The first has been made (step 5); the other three have not.
 
-1. **Count PAM failures for brute force, without counting twice.** Add `sshd.auth_failure` to `brute_force_login`, but only from hosts that log no `sshd.failed_password` in the same window, because a modern server logs both lines for every failure. This finds attackers G and H.
+1. **Made: count PAM failures for brute force, without counting twice.** Add `sshd.auth_failure` to `brute_force_login`, but only from hosts that log no `sshd.failed_password` in the same window, because a modern server logs both lines for every failure. This finds attackers G and H.
 2. **Do not count `Failed none`.** An SSH client sends `none` first to ask which methods the server allows; it is not a guess. Attacker E would then have 18 failures and not be reported. Whether that is better is a judgment call: E was guessing.
 3. **Group brute force by `extra.src_host` when there is no address**, so that an attacker logged by hostname is counted.
 4. **DNS failure share for Infoblox:** let one `dns.reply` count as its own question when no separate query line exists.
